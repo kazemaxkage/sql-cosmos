@@ -1,0 +1,3339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SQL for Cosmos — 14-Day Sprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f5f1e8;
+    --paper-2: #ebe5d3;
+    --rule: #2a2a2a;
+    --accent: #b8341b;
+    --accent-soft: #d4a59a;
+    --muted: #6b6358;
+    --good: #2d5a3d;
+    --bad: #8b2020;
+    --code-bg: #1a1a1a;
+    --code-fg: #ebe5d3;
+    --code-keyword: #d4a59a;
+    --code-string: #c9b870;
+    --code-comment: #8a8a8a;
+    --highlight: #fff8ec;
+    --highlight-border: #b8841b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+
+  /* ---------- Layout ---------- */
+  .shell { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1.75rem 1.25rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-soft);
+    margin: 0.25rem 0 1.5rem;
+  }
+
+  .progress-block {
+    margin-bottom: 1.5rem;
+    padding: 0.85rem 1rem;
+    background: rgba(255,255,255,0.04);
+    border-left: 2px solid var(--accent);
+  }
+
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-soft);
+    margin-bottom: 0.4rem;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.4rem;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .progress-text {
+    font-size: 0.75rem;
+    color: var(--paper-2);
+  }
+
+  .nav-section {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-soft);
+    margin: 1.25rem 0 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .nav-list { list-style: none; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.5rem;
+    color: var(--paper-2);
+    cursor: pointer;
+    border-radius: 3px;
+    font-size: 0.83rem;
+    transition: all 0.15s ease;
+    text-decoration: none;
+  }
+
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--paper); }
+  .nav-item.active {
+    background: rgba(184,52,27,0.15);
+    color: var(--paper);
+    border-left: 2px solid var(--accent);
+    padding-left: calc(0.5rem - 2px);
+  }
+
+  .nav-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    width: 1.6rem;
+    flex-shrink: 0;
+  }
+
+  .nav-check {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+  }
+
+  .nav-check.done {
+    background: var(--good);
+    border-color: var(--good);
+    color: var(--paper);
+  }
+
+  .day-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent-soft);
+    flex-shrink: 0;
+  }
+
+  /* ---------- Main content ---------- */
+  .main { padding: 0 3.5rem 6rem; max-width: 980px; }
+
+  /* ---------- Sticky lesson-progress header ---------- */
+  .lesson-progress-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    padding: 1.25rem 0 1rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--rule);
+    display: none;
+  }
+  .lesson-progress-header.visible { display: block; }
+
+  .lph-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .lph-where {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+  .lph-where strong { color: var(--accent); font-weight: 700; }
+
+  .lph-stats {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+  }
+
+  .lph-stats .stat-num {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 0.2rem;
+  }
+
+  .lph-bar {
+    height: 6px;
+    background: var(--paper-2);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .lph-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent) 0%, #d65a3a 100%);
+    width: 0%;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 3px;
+  }
+
+  .lph-bar-fill.complete {
+    background: linear-gradient(90deg, var(--good) 0%, #4a7c5d 100%);
+  }
+
+  .lph-checkmarks {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .ex-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--rule);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--paper);
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .ex-dot:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .ex-dot.done {
+    background: var(--good);
+    border-color: var(--good);
+    color: var(--paper);
+  }
+
+  /* Mark-done button on each exercise */
+  .ex-mark {
+    background: transparent;
+    color: var(--good);
+    border: 1px solid var(--good);
+    padding: 0.35rem 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    margin-left: 0.5rem;
+    font-weight: 700;
+    transition: all 0.15s ease;
+  }
+  .ex-mark:hover { background: var(--good); color: var(--paper); }
+  .ex-mark.done { background: var(--good); color: var(--paper); }
+  .ex-mark.done::before { content: '✓ '; }
+
+  .lesson { display: none; animation: fadeIn 0.3s ease; }
+  .lesson.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px);}
+    to { opacity: 1; transform: translateY(0);}
+  }
+
+  .lesson-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 2.6rem;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin-bottom: 0.6rem;
+  }
+
+  h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.55rem;
+    margin: 2.25rem 0 0.85rem;
+    letter-spacing: -0.015em;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.4rem;
+  }
+
+  h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    margin: 1.75rem 0 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .lesson-intro {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-bottom: 1.75rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--accent);
+  }
+
+  .time-est {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    background: var(--paper-2);
+    padding: 0.3rem 0.65rem;
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+  }
+
+  p { margin-bottom: 0.85rem; }
+  ul, ol { margin: 0.6rem 0 1rem 1.5rem; }
+  li { margin-bottom: 0.35rem; }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--paper-2);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+  }
+
+  strong { font-weight: 600; }
+
+  /* ---------- Code block ---------- */
+  pre.code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1rem 1.1rem;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.65;
+    margin: 1rem 0 1.25rem;
+    overflow-x: auto;
+  }
+
+  pre.code .kw { color: var(--code-keyword); font-weight: 500; }
+  pre.code .str { color: var(--code-string); }
+  pre.code .cmt { color: var(--code-comment); font-style: italic; }
+
+  /* ---------- SQL editor ---------- */
+  .editor-block {
+    margin: 1.25rem 0 1.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--code-bg);
+  }
+
+  .editor-header {
+    background: #0d0d0d;
+    color: var(--paper-2);
+    padding: 0.55rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .editor-label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent-soft);
+  }
+
+  .editor-actions { display: flex; gap: 0.5rem; }
+
+  .btn {
+    background: var(--accent);
+    color: var(--paper);
+    border: none;
+    padding: 0.4rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.15s ease;
+    font-weight: 700;
+  }
+
+  .btn:hover { background: #9a2b16; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--paper-2);
+    border: 1px solid #444;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.05); color: var(--paper); }
+
+  .sql-textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 0.9rem 1.1rem;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+    tab-size: 2;
+  }
+
+  .sql-textarea:focus { background: #222; }
+
+  .result-area {
+    background: var(--paper);
+    color: var(--ink);
+    border-top: 1px solid var(--rule);
+    max-height: 350px;
+    overflow: auto;
+  }
+
+  .result-area:empty { display: none; }
+
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .result-table th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+  }
+
+  .result-table td {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--paper-2);
+  }
+
+  .result-table tr:nth-child(even) td { background: var(--paper-2); }
+  .result-table .null { color: var(--muted); font-style: italic; }
+
+  .result-message {
+    padding: 0.7rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  .result-error {
+    background: #f8e0e0;
+    color: var(--bad);
+    border-left: 3px solid var(--bad);
+  }
+
+  .result-success {
+    background: #e0f0e6;
+    color: var(--good);
+    border-left: 3px solid var(--good);
+  }
+
+  /* ---------- Callouts ---------- */
+  .callout {
+    background: var(--paper-2);
+    padding: 1.1rem 1.4rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+  }
+
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+
+  .callout-warn { border-left-color: #b8841b; }
+  .callout-warn .callout-label { color: #8a6313; }
+
+  .callout-tip { border-left-color: var(--good); background: #e8f0ea; }
+  .callout-tip .callout-label { color: var(--good); }
+
+  /* ---------- Plain-English explanation block ---------- */
+  .plain {
+    background: #fff8ec;
+    padding: 1.1rem 1.4rem;
+    margin: 1rem 0 1.5rem;
+    border-radius: 3px;
+    border-left: 3px solid var(--highlight-border);
+  }
+
+  .plain-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #8a6313;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .plain p:last-child { margin-bottom: 0; }
+
+  /* ---------- Anatomy diagram ---------- */
+  .anatomy {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1.5rem;
+    border-radius: 3px;
+    margin: 1.25rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .anatomy em {
+    color: var(--accent-soft);
+    font-style: italic;
+  }
+
+  .anatomy .kw {
+    color: var(--code-keyword);
+    font-weight: 500;
+  }
+
+  .anatomy .label-line {
+    color: var(--accent-soft);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.4rem;
+  }
+
+  .anatomy .arrow { color: var(--accent); }
+
+  /* ---------- Schema ---------- */
+  .schema-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .schema-card {
+    background: var(--paper-2);
+    padding: 0.95rem 1.15rem;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .schema-card h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    margin-bottom: 0.4rem;
+    color: var(--accent);
+  }
+
+  .schema-card .row {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    display: flex;
+    justify-content: space-between;
+    padding: 0.12rem 0;
+    color: var(--muted);
+  }
+
+  .schema-card .col-name { color: var(--ink); }
+  .schema-card .pk { color: var(--accent); font-weight: 700; }
+  .schema-card .fk { color: #1b558b; }
+
+  /* ---------- Vocab annotated diagram ---------- */
+  .vocab-diagram {
+    background: var(--paper-2);
+    padding: 1.5rem;
+    border-radius: 4px;
+    margin: 1.25rem 0;
+    overflow-x: auto;
+  }
+
+  .vocab-diagram .annotated-table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .vocab-diagram .annotated-table th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.55rem 1rem;
+    font-weight: 500;
+    font-size: 0.78rem;
+    border: 1px solid var(--ink);
+    text-align: left;
+  }
+
+  .vocab-diagram .annotated-table td {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--paper-2);
+    background: var(--paper);
+  }
+
+  .vocab-diagram .annotated-table tr:nth-child(even) td { background: #fafaf2; }
+
+  /* highlight cells */
+  .vocab-diagram .hl-column {
+    background: #ffe8c2 !important;
+    box-shadow: inset 0 0 0 2px var(--highlight-border);
+  }
+  .vocab-diagram .hl-row td {
+    background: #d4e8d8 !important;
+    box-shadow: inset 0 -2px 0 0 var(--good), inset 0 2px 0 0 var(--good);
+  }
+  .vocab-diagram .hl-cell {
+    background: #f5d4cc !important;
+    box-shadow: inset 0 0 0 2px var(--accent) !important;
+    font-weight: 700;
+  }
+  .vocab-diagram .hl-header {
+    background: var(--accent) !important;
+    color: var(--paper) !important;
+  }
+
+  .vocab-legend {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    justify-content: center;
+  }
+
+  .vocab-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--paper);
+    padding: 0.4rem 0.8rem;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+
+  .vocab-legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .vocab-term {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    margin-right: 0.4rem;
+  }
+
+  .vocab-section {
+    background: var(--paper-2);
+    padding: 1rem 1.3rem;
+    margin: 0.85rem 0;
+    border-radius: 3px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .vocab-section h3 {
+    margin: 0 0 0.4rem !important;
+    font-size: 1.05rem !important;
+  }
+
+  .vocab-section p { margin-bottom: 0.5rem; }
+  .vocab-section p:last-child { margin-bottom: 0; }
+
+  /* ---------- Exercise ---------- */
+  .exercise {
+    background: var(--highlight);
+    padding: 1.25rem 1.4rem;
+    margin: 1.25rem 0;
+    border-radius: 3px;
+    border-left: 3px solid var(--highlight-border);
+  }
+
+  .exercise-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #8a6313;
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+
+  .exercise-prompt {
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .exercise-hint {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 0.85rem;
+    font-style: italic;
+  }
+
+  .show-answer {
+    background: transparent;
+    color: var(--accent);
+    border: 1px dashed var(--accent);
+    padding: 0.35rem 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    font-weight: 700;
+  }
+
+  .show-answer:hover { background: var(--accent); color: var(--paper); }
+
+  .answer { display: none; margin-top: 0.85rem; }
+  .answer.visible { display: block; }
+  .answer-explanation {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-style: italic;
+    padding-left: 0.5rem;
+    border-left: 2px solid var(--accent-soft);
+  }
+
+  /* ---------- Footer nav ---------- */
+  .lesson-footer {
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 0.95rem 1.15rem;
+    background: transparent;
+    border: 1px solid var(--rule);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    color: var(--ink);
+    border-radius: 3px;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .nav-btn-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .nav-btn-title {
+    font-family: 'Fraunces', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .complete-btn {
+    background: var(--good);
+    color: var(--paper);
+    border: none;
+    padding: 0.65rem 1.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    margin: 1.5rem 0;
+    font-weight: 700;
+  }
+
+  .complete-btn.done { background: var(--muted); }
+
+  /* ---------- Day plan ---------- */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.85rem;
+    margin: 1.5rem 0;
+  }
+
+  .day-card {
+    background: var(--paper-2);
+    padding: 1rem 1.15rem;
+    border-radius: 3px;
+    border-top: 3px solid var(--accent);
+  }
+
+  .day-card .day-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+
+  .day-card .day-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.4rem;
+    line-height: 1.25;
+  }
+
+  .day-card .day-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Loading ---------- */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: var(--ink);
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 1000;
+    transition: opacity 0.4s ease;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+
+  .loading-text {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 1.4rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .loading-dots {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent-soft);
+    letter-spacing: 0.2em;
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { position: relative; height: auto; }
+    .main { padding: 1.75rem 1.25rem 4rem; }
+    h1 { font-size: 1.85rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loading-text">Loading SQL engine</div>
+  <div class="loading-dots">setting up your practice database...</div>
+</div>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">SQL for Cosmos</div>
+    <div class="brand-sub">RPT101i · 14-Day Sprint</div>
+
+    <div class="progress-block">
+      <div class="progress-label">Progress</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">0 of 0 lessons</div>
+      <div style="display:flex;gap:0.4rem;margin-top:0.7rem">
+        <button id="export-btn" style="flex:1;background:transparent;color:var(--paper-2);border:1px solid #444;padding:0.35rem 0.5rem;font-family:'JetBrains Mono',monospace;font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;cursor:pointer;border-radius:2px">Export</button>
+        <button id="import-btn" style="flex:1;background:transparent;color:var(--paper-2);border:1px solid #444;padding:0.35rem 0.5rem;font-family:'JetBrains Mono',monospace;font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;cursor:pointer;border-radius:2px">Import</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" />
+    </div>
+
+    <div class="nav-section">Start Here</div>
+    <ul class="nav-list">
+      <li><a class="nav-item" data-lesson="plan"><span class="nav-num">★</span><span>14-Day Plan</span></a></li>
+    </ul>
+
+    <div class="nav-section">Curriculum</div>
+    <ul class="nav-list" id="nav-list"></ul>
+
+    <div class="nav-section">Reference</div>
+    <ul class="nav-list">
+      <li><a class="nav-item" data-lesson="schema"><span class="nav-num">R1</span><span>Schema Browser</span></a></li>
+      <li><a class="nav-item" data-lesson="cheatsheet"><span class="nav-num">R2</span><span>Cheat Sheet</span></a></li>
+      <li><a class="nav-item" data-lesson="scratchpad"><span class="nav-num">R3</span><span>Free Scratchpad</span></a></li>
+    </ul>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+// ============================================================
+// 14-DAY PLAN
+// ============================================================
+const PLAN = [
+  { day: 1, lesson: 'l00', title: 'What is SQL?', desc: 'Read intro + run your first query.' },
+  { day: 2, lesson: 'l01', title: 'SELECT and FROM', desc: 'The two words that start every query.' },
+  { day: 3, lesson: 'l02', title: 'Picking specific columns', desc: 'Practice listing columns. Lots of repetition.' },
+  { day: 4, lesson: 'l03', title: 'WHERE — filtering rows', desc: 'Equals, greater than, less than.' },
+  { day: 5, lesson: 'l04', title: 'WHERE — text and lists', desc: 'LIKE, IN, BETWEEN, NULL.' },
+  { day: 6, lesson: 'l05', title: 'AND, OR, NOT', desc: 'Combining filters. Review days 1–4.' },
+  { day: 7, lesson: 'l06', title: 'ORDER BY and DISTINCT', desc: 'Sorting and unique values.' },
+  { day: 8, lesson: 'l07', title: 'Two tables: INNER JOIN', desc: 'The big concept. Take your time.' },
+  { day: 9, lesson: 'l08', title: 'LEFT JOIN', desc: 'When you want to keep all rows from one side.' },
+  { day: 10, lesson: 'l09', title: 'Three-table joins + practice', desc: 'Realistic patterns. Heavy practice.' },
+  { day: 11, lesson: 'l10', title: 'COUNT, SUM, AVG, MIN, MAX', desc: 'Aggregates: counting and summarizing.' },
+  { day: 12, lesson: 'l11', title: 'GROUP BY and HAVING', desc: 'Counting per category. The other big concept.' },
+  { day: 13, lesson: 'l12', title: 'Database objects + functions', desc: 'Tables vs views. Common functions.' },
+  { day: 14, lesson: 'l13', title: 'Mock exam', desc: '20-question practice exam. Take it like the real one.' }
+];
+
+// ============================================================
+// LESSONS — small, repetitive, exam-focused
+// ============================================================
+const LESSONS = [
+{
+  id: 'l00',
+  num: '00',
+  day: 1,
+  time: '~45 min',
+  title: 'What is SQL? Why are you learning it?',
+  intro: "Before any code: a plain explanation of what's actually happening when you write a query. If you understand this, the rest is just vocabulary.",
+  blocks: [
+    { type: 'text', content: `<h2>The 30-second version</h2>
+      <p>SQL is a language you use to ask questions about data that's stored in tables. You write a sentence, the computer reads it, and gives you back a result. That's it. That's the whole game.</p>
+      <p>You don't need to know anything else about programming. SQL doesn't have variables, loops, or "if-then-else" the way most coding does. It's closer to writing a structured request — almost like filling out a form, but in text.</p>` },
+
+    { type: 'plain', content: `<p>Think of SQL like ordering at a restaurant. Instead of saying "I'll have the salmon," you say "From the dinner menu, give me the salmon, and only the dishes that cost less than $30, sorted from cheapest to most expensive." That's literally a SQL query.</p>` },
+
+    { type: 'text', content: `<h2>Why this matters for your Cosmos exam</h2>
+      <p>Epic stores patient data in tables. To do research with Cosmos, you need to be able to write SQL queries that pull out the patients you care about. The RPT101i SQL I exam tests whether you can do that at a beginner level.</p>
+      <p>The exam is <strong>open book</strong>. The passing score is <strong>80%</strong>. You can take it twice per day. There is no time limit. This is a forgiving exam, and the goal of these lessons is to make you fluent enough that you don't even need to look things up.</p>` },
+
+    { type: 'text', content: `<h2>What a "table" actually is</h2>
+      <p>A table is a grid. Columns going across, rows going down. Like a spreadsheet.</p>` },
+
+    { type: 'text', content: `<p>Here's a table called <code>PatientDim</code> with patient information:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM   PatientDim;` },
+
+    { type: 'text', content: `<p>Click the <strong>Run</strong> button above. You should see a list of patients show up below the editor. Don't worry about the code yet — just see that running a query gives you data.</p>` },
+
+    { type: 'plain', content: `<p><strong>What just happened?</strong> You wrote a sentence (<code>SELECT * FROM PatientDim;</code>) that the computer read as: "From the patient table, give me everything." It returned all 10 rows.</p>` },
+
+    { type: 'text', content: `<h2>What's in this practice database</h2>
+      <p>This site has a small fake hospital database — 10 patients, some doctors, some encounters (visits), some diagnoses. It's small on purpose so you can eyeball whether your queries worked. Real Cosmos has hundreds of millions of rows, but the SQL is the same.</p>
+      <p>You'll see five tables throughout these lessons:</p>
+      <ul>
+        <li><code>PatientDim</code> — one row per patient</li>
+        <li><code>ProviderDim</code> — one row per doctor</li>
+        <li><code>EncounterFact</code> — one row per visit</li>
+        <li><code>DiagnosisDim</code> — one row per diagnosis name (like "GERD" or "Crohn's")</li>
+        <li><code>DiagnosisFact</code> — one row per diagnosis assigned to a patient</li>
+      </ul>
+      <p>"Dim" tables describe things (a patient, a doctor, a diagnosis). "Fact" tables record events (a visit happened, a diagnosis was made). This is Caboodle convention — Cosmos uses similar naming.</p>` },
+
+    { type: 'text', content: `<h2>Words you'll see — quick vocabulary</h2>
+      <p>The exam (and these lessons) will use these words. Don't memorize this section — just refer back when something feels unclear. Here's the same patient table you ran above, with the key terms labeled:</p>` },
+
+    { type: 'text', content: `<div class="vocab-diagram">
+        <table class="annotated-table">
+          <thead>
+            <tr>
+              <th class="hl-header">FirstName</th>
+              <th>LastName</th>
+              <th>BirthDate</th>
+              <th>Sex</th>
+              <th>Race</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="hl-column">Margaret</td>
+              <td>Sloane</td>
+              <td>1952-04-12</td>
+              <td>F</td>
+              <td>White</td>
+            </tr>
+            <tr class="hl-row">
+              <td class="hl-cell">David</td>
+              <td>Schwartz</td>
+              <td>1978-11-02</td>
+              <td>M</td>
+              <td>White</td>
+            </tr>
+            <tr>
+              <td class="hl-column">Aisha</td>
+              <td>Patel</td>
+              <td>1985-06-30</td>
+              <td>F</td>
+              <td>Asian</td>
+            </tr>
+            <tr>
+              <td class="hl-column">Marcus</td>
+              <td>Johnson</td>
+              <td>1962-03-21</td>
+              <td>M</td>
+              <td>Black or African American</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="vocab-legend">
+          <div class="vocab-legend-item"><span class="vocab-legend-swatch" style="background:var(--accent)"></span>Header (column name)</div>
+          <div class="vocab-legend-item"><span class="vocab-legend-swatch" style="background:#ffe8c2;border:1.5px solid var(--highlight-border)"></span>Column / Field</div>
+          <div class="vocab-legend-item"><span class="vocab-legend-swatch" style="background:#d4e8d8;border:1.5px solid var(--good)"></span>Row / Record</div>
+          <div class="vocab-legend-item"><span class="vocab-legend-swatch" style="background:#f5d4cc;border:1.5px solid var(--accent)"></span>Cell / Value</div>
+        </div>
+      </div>` },
+
+    { type: 'text', content: `<div class="vocab-section">
+        <h3><span class="vocab-term" style="background:var(--ink);color:var(--paper)">Table</span></h3>
+        <p>The whole grid above. <code>PatientDim</code>. Every SQL query reads from one or more tables.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:#ffe8c2;color:#8a6313">Column</span></h3>
+        <p>A vertical slice. The orange-highlighted column above is <code>FirstName</code>. It runs from top to bottom across every row.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="cmt">-- ask for one column</span>
+<span class="kw">SELECT</span> FirstName <span class="kw">FROM</span> PatientDim;</pre>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:#ffe8c2;color:#8a6313">Field</span></h3>
+        <p>Same thing as column. Some Epic documents say "field," some say "column." Don't get tripped up — they mean the same thing. <code>FirstName</code> is a <em>column</em> AND a <em>field</em>.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:#d4e8d8;color:var(--good)">Row</span> <span style="color:var(--muted);font-weight:400;font-size:0.85rem">(or "record")</span></h3>
+        <p>One horizontal line — all the data about one thing. The green-highlighted row above is one patient: David Schwartz, born 1978-11-02, male, white. Some Epic documents call rows "records." Same thing.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:#f5d4cc;color:var(--accent)">Value</span> <span style="color:var(--muted);font-weight:400;font-size:0.85rem">(or "cell")</span></h3>
+        <p>What's actually inside a single box. The red-highlighted box above contains the value <code>'David'</code>. It's the value of <code>FirstName</code> for that one row.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:var(--accent);color:var(--paper)">Query</span> <span style="color:var(--muted);font-weight:400;font-size:0.85rem">(or "statement")</span></h3>
+        <p>One question you write in SQL. Below is one query:</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="kw">SELECT</span> *
+<span class="kw">FROM</span>   PatientDim;</pre>
+        <p>Some documents say "SQL statement," some say "SQL query." Same thing.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:var(--ink);color:var(--paper)">Result set</span></h3>
+        <p>What appears when you click Run. The little table you see below the editor — that's the result set. It's a temporary view; it's not stored anywhere.</p>
+      </div>
+
+      <div class="vocab-section">
+        <h3><span class="vocab-term" style="background:var(--ink);color:var(--paper)">Database</span></h3>
+        <p>A whole collection of tables. <strong>Caboodle</strong> is a database. <strong>Clarity</strong> is a database. <strong>Cosmos</strong> has its own. Each contains many tables (<code>PatientDim</code>, <code>EncounterFact</code>, <code>DiagnosisDim</code>, etc.) all linked together.</p>
+      </div>` },
+
+    { type: 'text', content: `<h2>Symbols you'll see in the code</h2>` },
+
+    { type: 'text', content: `<div class="vocab-section">
+        <h3>The asterisk: <code>*</code></h3>
+        <p>Wildcard meaning <strong>all columns</strong>. Useful for exploring a table.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="cmt">-- gives you every column from PatientDim</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> PatientDim;
+
+<span class="cmt">-- vs. just the columns you ask for</span>
+<span class="kw">SELECT</span> FirstName, LastName <span class="kw">FROM</span> PatientDim;</pre>
+      </div>
+
+      <div class="vocab-section">
+        <h3>The semicolon: <code>;</code></h3>
+        <p>Marks the end of a query. Like a period at the end of a sentence. Always include it.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="kw">SELECT</span> FirstName <span class="kw">FROM</span> PatientDim<span style="color:var(--accent)">;</span></pre>
+      </div>
+
+      <div class="vocab-section">
+        <h3>Single quotes: <code>'value'</code></h3>
+        <p>Wrap text values in single quotes. Without them, SQL thinks you're naming a column.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="cmt">-- correct: 'F' is a text value</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> PatientDim <span class="kw">WHERE</span> Sex = <span class="str">'F'</span>;
+
+<span class="cmt">-- wrong: F without quotes → SQL looks for a column named F</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> PatientDim <span class="kw">WHERE</span> Sex = F;  <span class="cmt">-- ERROR</span></pre>
+      </div>
+
+      <div class="vocab-section">
+        <h3>Double dash: <code>--</code></h3>
+        <p>Starts a comment. Anything after <code>--</code> on that line is ignored. Use to leave yourself notes.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="cmt">-- this whole line is a comment</span>
+<span class="kw">SELECT</span> *               <span class="cmt">-- end-of-line comments work too</span>
+<span class="kw">FROM</span>   PatientDim;</pre>
+      </div>
+
+      <div class="vocab-section">
+        <h3>Parentheses: <code>( )</code></h3>
+        <p>Group things together. You'll mainly see them in functions like <code>COUNT(*)</code> and around lists in WHERE clauses.</p>
+        <pre class="code" style="margin-top:0.4rem"><span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> PatientDim;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> PatientDim <span class="kw">WHERE</span> Sex <span class="kw">IN</span> (<span class="str">'F'</span>, <span class="str">'M'</span>);</pre>
+      </div>` },
+
+    { type: 'text', content: `<h2>One important rule about uppercase</h2>
+      <p>SQL doesn't care if you write <code>SELECT</code>, <code>select</code>, or <code>SeLeCt</code> — they all work the same. Same for column names: <code>FirstName</code> and <code>firstname</code> usually work identically.</p>
+      <p><strong>But always write keywords in UPPERCASE</strong>: <code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, <code>AND</code>, <code>OR</code>, etc. Why? It's the convention every Epic document uses, and it makes queries easier to read. The exam expects this style.</p>` },
+
+    { type: 'callout', label: 'What you do NOT need to learn for the exam',
+      content: `Loops, if-statements, variables, functions you write yourself, "objects," classes, JavaScript, Python, R, Linux commands. None of that. RPT101i tests SQL only, and only the SELECT part of SQL (you read data, you don't change it).` },
+
+    { type: 'text', content: `<h2>Try one more thing</h2>
+      <p>Run this query — it's the same idea but a different table:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM   ProviderDim;` },
+
+    { type: 'text', content: `<p>You should see 4 doctors. That's it for Day 1. Mark this lesson complete at the bottom and move to Day 2.</p>` }
+  ]
+},
+
+{
+  id: 'l01',
+  num: '01',
+  day: 2,
+  time: '~45 min',
+  title: 'SELECT and FROM',
+  intro: "Every SQL query you'll write for the exam starts with these two words. Learn them cold and the rest is variations on a theme.",
+  blocks: [
+    { type: 'text', content: `<h2>The shape of every query</h2>
+      <p>Every query you write follows this skeleton:</p>` },
+
+    { type: 'anatomy', content: `<span class="kw">SELECT</span> <em>what columns</em>
+<span class="kw">FROM</span>   <em>which table</em>;` },
+
+    { type: 'text', content: `<p>That's it. SELECT picks the columns. FROM picks the table. The semicolon at the end says "I'm done." (Some engines don't require it, but always include it — it's a habit that pays off.)</p>` },
+
+    { type: 'plain', content: `<p><strong>SELECT</strong> = "give me." <strong>FROM</strong> = "out of." So <code>SELECT FirstName FROM PatientDim</code> means "give me the FirstName column out of the PatientDim table."</p>` },
+
+    { type: 'text', content: `<h2>The asterisk: SELECT *</h2>
+      <p><code>*</code> means "all columns." You used it in Day 1. It's useful when you're exploring, but you'll usually want specific columns.</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM   PatientDim;` },
+
+    { type: 'text', content: `<h2>Picking one column</h2>
+      <p>Replace the asterisk with a column name. Try this:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName
+FROM   PatientDim;` },
+
+    { type: 'text', content: `<p>You should now see only the FirstName column. Same 10 patients, but only one column wide.</p>` },
+
+    { type: 'text', content: `<h2>Picking multiple columns</h2>
+      <p>Separate column names with commas:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName
+FROM   PatientDim;` },
+
+    { type: 'text', content: `<p>Now try three columns:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, BirthDate
+FROM   PatientDim;` },
+
+    { type: 'callout', label: 'Spelling matters',
+      content: `Column names must match exactly. <code>FirstName</code> works. <code>firstname</code> usually works (most engines treat it as case-insensitive). But <code>First Name</code> with a space — that breaks. <code>FrstName</code> with a typo — that breaks. If you get an error, check spelling first.` },
+
+    { type: 'text', content: `<h2>You can write it on multiple lines</h2>
+      <p>SQL doesn't care about line breaks or extra spaces. These are identical:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName FROM PatientDim;` },
+
+    { type: 'editor', sql: `SELECT FirstName,
+       LastName
+FROM   PatientDim;` },
+
+    { type: 'text', content: `<p>The second style is the convention — keywords on the left, columns indented. Easier to read for longer queries. The exam expects this style.</p>` },
+
+    { type: 'callout', label: 'Convention: UPPERCASE for keywords',
+      content: `<code>SELECT</code> and <code>FROM</code> in caps; column names and table names as-written. The computer doesn't care, but every Epic example uses this style and you should too.` },
+
+    { type: 'text', content: `<h2>Practice — type these yourself</h2>
+      <p>Don't copy-paste. Type each query. Repetition is how this sticks.</p>` },
+
+    { type: 'exercise',
+      prompt: 'Show all columns from the ProviderDim table.',
+      answer: `SELECT *
+FROM   ProviderDim;`,
+      explanation: '* means all columns. ProviderDim is the table. Done.' },
+
+    { type: 'exercise',
+      prompt: 'Show only the ProviderName column from ProviderDim.',
+      answer: `SELECT ProviderName
+FROM   ProviderDim;`,
+      explanation: 'Replace * with the column name.' },
+
+    { type: 'exercise',
+      prompt: 'Show both ProviderName and Specialty from ProviderDim.',
+      answer: `SELECT ProviderName, Specialty
+FROM   ProviderDim;`,
+      explanation: 'Two columns, separated by a comma.' },
+
+    { type: 'exercise',
+      prompt: 'Show all columns from EncounterFact.',
+      answer: `SELECT *
+FROM   EncounterFact;`,
+      explanation: 'Same SELECT * pattern, different table.' },
+
+    { type: 'exercise',
+      prompt: 'Show the EncounterDate and EncounterType from EncounterFact.',
+      answer: `SELECT EncounterDate, EncounterType
+FROM   EncounterFact;`,
+      explanation: 'Two columns from a different table. Same pattern.' },
+
+    { type: 'exercise',
+      prompt: 'Show all columns from DiagnosisDim.',
+      answer: `SELECT *
+FROM   DiagnosisDim;`,
+      explanation: 'You should see 8 diagnosis definitions including diabetes, GERD, Crohn\'s, etc.' },
+
+    { type: 'exercise',
+      prompt: 'Show only the DiagnosisName column from DiagnosisDim.',
+      answer: `SELECT DiagnosisName
+FROM   DiagnosisDim;`,
+      explanation: 'One column from DiagnosisDim.' },
+
+    { type: 'callout', label: 'Day 2 done', content: `If you got all 7 exercises with no help, you've mastered Day 2. If you needed answers, repeat the lesson tomorrow before moving to Day 3.` }
+  ]
+},
+
+{
+  id: 'l02',
+  num: '02',
+  day: 3,
+  time: '~30 min',
+  title: 'Renaming columns with AS',
+  intro: "Tiny lesson. One concept: making column names readable in your output.",
+  blocks: [
+    { type: 'text', content: `<h2>Why rename?</h2>
+      <p>Sometimes a column name is ugly (<code>BirthDate</code>) and you want it to display nicer (<code>Date of Birth</code>). Or you'll later combine tables and need to clarify which column is which.</p>
+      <p>The keyword is <code>AS</code>:</p>` },
+
+    { type: 'anatomy', content: `<span class="kw">SELECT</span> ColumnName <span class="kw">AS</span> NewName
+<span class="kw">FROM</span>   TableName;` },
+
+    { type: 'text', content: `<p>Try it — note how the column header in the result changes:</p>` },
+
+    { type: 'editor', sql: `SELECT BirthDate AS DOB
+FROM PatientDim;` },
+
+    { type: 'text', content: `<p>If your new name has spaces, wrap it in square brackets <code>[ ]</code> (SQL Server style) or double quotes:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName AS [Given Name],
+       LastName  AS [Family Name]
+FROM PatientDim;` },
+
+    { type: 'callout', label: 'AS is optional',
+      content: `<code>SELECT FirstName Given FROM PatientDim</code> works the same as <code>SELECT FirstName AS Given FROM PatientDim</code>. But always write <code>AS</code> — it's clearer and the exam will use it.` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Show ProviderName from ProviderDim, but rename the column to "Doctor".',
+      answer: `SELECT ProviderName AS Doctor
+FROM   ProviderDim;`,
+      explanation: 'AS Doctor renames the output column.' },
+
+    { type: 'exercise',
+      prompt: 'Show FirstName as "First" and LastName as "Last" from PatientDim.',
+      answer: `SELECT FirstName AS First,
+       LastName  AS Last
+FROM   PatientDim;`,
+      explanation: 'Two columns, each with its own AS rename.' },
+
+    { type: 'exercise',
+      prompt: 'Show DiagnosisName from DiagnosisDim, renamed to "Diagnosis Label" (with a space — you\'ll need brackets).',
+      answer: `SELECT DiagnosisName AS [Diagnosis Label]
+FROM   DiagnosisDim;`,
+      explanation: 'The space requires the brackets. Without them, SQL would think "Label" is a separate keyword.' },
+
+    { type: 'exercise',
+      prompt: 'Show EncounterDate as "Visit Date" and EncounterType as "Type" from EncounterFact.',
+      answer: `SELECT EncounterDate  AS [Visit Date],
+       EncounterType  AS Type
+FROM   EncounterFact;`,
+      explanation: 'One needs brackets (has a space), one doesn\'t.' }
+  ]
+},
+
+{
+  id: 'l03',
+  num: '03',
+  day: 4,
+  time: '~45 min',
+  title: 'WHERE — filtering rows',
+  intro: "SELECT picks columns. WHERE picks rows. Together they let you ask actual research questions.",
+  blocks: [
+    { type: 'text', content: `<h2>The pattern</h2>` },
+
+    { type: 'anatomy', content: `<span class="kw">SELECT</span> columns
+<span class="kw">FROM</span>   TableName
+<span class="kw">WHERE</span>  condition;` },
+
+    { type: 'plain', content: `<p>WHERE is a filter. After the table is loaded, WHERE throws away rows that don't match. Whatever's left is what gets returned.</p>` },
+
+    { type: 'text', content: `<h2>Equals (=)</h2>
+      <p>Find female patients only:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F';` },
+
+    { type: 'callout', label: 'String values need quotes',
+      content: `Text values like 'F' or 'Outpatient' must be wrapped in <strong>single quotes</strong>. Numbers don't need quotes. Wrong: <code>WHERE Sex = F</code>. Right: <code>WHERE Sex = 'F'</code>.` },
+
+    { type: 'text', content: `<h2>Comparison operators</h2>
+      <p>The basic operators:</p>
+      <ul>
+        <li><code>=</code> equal to</li>
+        <li><code>&lt;&gt;</code> not equal to (some databases also accept <code>!=</code>)</li>
+        <li><code>&gt;</code> greater than</li>
+        <li><code>&lt;</code> less than</li>
+        <li><code>&gt;=</code> greater than or equal</li>
+        <li><code>&lt;=</code> less than or equal</li>
+      </ul>` },
+
+    { type: 'text', content: `<p>Patients born after 1980:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, BirthDate
+FROM PatientDim
+WHERE BirthDate > '1980-01-01';` },
+
+    { type: 'text', content: `<p>Patients born in or before 1970:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, BirthDate
+FROM PatientDim
+WHERE BirthDate <= '1970-12-31';` },
+
+    { type: 'callout', label: 'Dates are written like strings',
+      content: `Dates go in quotes too, in YYYY-MM-DD format: <code>'2023-06-15'</code>. The database knows it's a date because the column type is a date.` },
+
+    { type: 'text', content: `<h2>Not equal to</h2>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, Sex
+FROM PatientDim
+WHERE Sex <> 'M';` },
+
+    { type: 'plain', content: `<p>This returns females and any patient where Sex is not recorded. Wait — actually, it might NOT return rows where Sex is NULL. We'll get to NULL in the next lesson; just know that <code>&lt;&gt;</code> doesn't match NULL values.</p>` },
+
+    { type: 'text', content: `<h2>Practice — type these</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Find all male patients.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Sex = 'M';`,
+      explanation: 'Equals comparison with a string in single quotes.' },
+
+    { type: 'exercise',
+      prompt: 'Find all patients born after January 1, 1990.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE BirthDate > '1990-01-01';`,
+      explanation: 'Greater than, with the date in quotes.' },
+
+    { type: 'exercise',
+      prompt: 'Find all patients born in or before 1960.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE BirthDate <= '1960-12-31';`,
+      explanation: '<= means up to and including that date.' },
+
+    { type: 'exercise',
+      prompt: 'Find all encounters that are NOT outpatient.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE EncounterType <> 'Outpatient';`,
+      explanation: '<> means not equal to.' },
+
+    { type: 'exercise',
+      prompt: 'Find all gastroenterology providers.',
+      hint: 'The Specialty column in ProviderDim.',
+      answer: `SELECT *
+FROM ProviderDim
+WHERE Specialty = 'Gastroenterology';`,
+      explanation: 'Equals match on the Specialty column.' },
+
+    { type: 'exercise',
+      prompt: 'Show only FirstName and LastName for patients whose Race is "Asian".',
+      answer: `SELECT FirstName, LastName
+FROM PatientDim
+WHERE Race = 'Asian';`,
+      explanation: 'Pick specific columns AND filter rows. Both at once.' },
+
+    { type: 'exercise',
+      prompt: 'Find all encounters from January 2024 or later.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE EncounterDate >= '2024-01-01';`,
+      explanation: '>= means "from this date onward."' }
+  ]
+},
+
+{
+  id: 'l04',
+  num: '04',
+  day: 5,
+  time: '~45 min',
+  title: 'WHERE — text patterns, lists, ranges, and NULL',
+  intro: "More ways to filter. The NULL part is the most tested concept on the exam.",
+  blocks: [
+    { type: 'text', content: `<h2>LIKE — text pattern matching</h2>
+      <p>When you want "starts with S" or "contains 'diabetes'" — use <code>LIKE</code>. The <code>%</code> symbol means "any characters here":</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName
+FROM PatientDim
+WHERE LastName LIKE 'S%';` },
+
+    { type: 'text', content: `<p>That finds last names starting with S. Now find diagnoses containing the word "diabetes" anywhere:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM DiagnosisDim
+WHERE DiagnosisName LIKE '%diabetes%';` },
+
+    { type: 'plain', content: `<p><strong>Translation:</strong> <code>'S%'</code> = starts with S. <code>'%S'</code> = ends with S. <code>'%S%'</code> = has S anywhere.</p>` },
+
+    { type: 'text', content: `<h2>IN — match any value in a list</h2>
+      <p>Instead of writing <code>WHERE Race = 'White' OR Race = 'Asian' OR Race = 'Black or African American'</code>, you can shorten it:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, Race
+FROM PatientDim
+WHERE Race IN ('White', 'Asian');` },
+
+    { type: 'text', content: `<h2>BETWEEN — inclusive range</h2>
+      <p>Encounters in 2023:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM EncounterFact
+WHERE EncounterDate BETWEEN '2023-01-01' AND '2023-12-31';` },
+
+    { type: 'plain', content: `<p>BETWEEN includes both endpoints. <code>BETWEEN 1 AND 5</code> includes 1, 2, 3, 4, AND 5.</p>` },
+
+    { type: 'text', content: `<h2>NULL — missing values</h2>
+      <p>NULL means "we don't have a value for this." It's not zero. It's not empty string. It's "unknown."</p>` },
+
+    { type: 'callout', label: 'CRITICAL — this WILL be on the exam', content: `You cannot check for NULL with <code>=</code>. Writing <code>WHERE Race = NULL</code> will return zero rows, even if there are NULLs in the column. You must use <code>IS NULL</code> or <code>IS NOT NULL</code>.` },
+
+    { type: 'text', content: `<p>Patients whose Race is NOT recorded:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, Race
+FROM PatientDim
+WHERE Race IS NULL;` },
+
+    { type: 'text', content: `<p>Patients whose Race IS recorded:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, Race
+FROM PatientDim
+WHERE Race IS NOT NULL;` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Find all patients whose last name starts with "P".',
+      answer: `SELECT *
+FROM PatientDim
+WHERE LastName LIKE 'P%';`,
+      explanation: 'P followed by % means "P, then anything else."' },
+
+    { type: 'exercise',
+      prompt: 'Find all patients whose first name contains "ar" anywhere.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE FirstName LIKE '%ar%';`,
+      explanation: '%ar% = anything, then "ar", then anything.' },
+
+    { type: 'exercise',
+      prompt: 'Find encounters where the EncounterType is either "Inpatient" or "Emergency". Use IN.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE EncounterType IN ('Inpatient', 'Emergency');`,
+      explanation: 'IN with a list of acceptable values.' },
+
+    { type: 'exercise',
+      prompt: 'Find encounters between June 1, 2023 and August 31, 2023.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE EncounterDate BETWEEN '2023-06-01' AND '2023-08-31';`,
+      explanation: 'BETWEEN with two dates. Both ends included.' },
+
+    { type: 'exercise',
+      prompt: 'Find patients whose Race is missing.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Race IS NULL;`,
+      explanation: 'IS NULL — never use = NULL.' },
+
+    { type: 'exercise',
+      prompt: 'Find diagnoses whose name contains "Diabetes" (case-sensitive in this engine, so use the exact capitalization).',
+      answer: `SELECT *
+FROM DiagnosisDim
+WHERE DiagnosisName LIKE '%Diabetes%';`,
+      explanation: 'Should return both Type 1 and Type 2 diabetes.' },
+
+    { type: 'exercise',
+      prompt: 'Find providers whose specialty is NOT Gastroenterology.',
+      answer: `SELECT *
+FROM ProviderDim
+WHERE Specialty <> 'Gastroenterology';`,
+      explanation: '<> = not equal to.' },
+
+    { type: 'exercise',
+      prompt: 'Find patients whose Race is one of: White, Asian, OR is missing entirely.',
+      hint: 'You\'ll need IN... but IN doesn\'t catch NULL. You need to combine. (We\'ll cover combining tomorrow — for now, try IN and see what you get, then we\'ll fix it next lesson.)',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Race IN ('White', 'Asian') OR Race IS NULL;`,
+      explanation: 'This is a preview of Day 6 — combining filters with OR. You needed two filters because IN doesn\'t match NULL.' }
+  ]
+},
+
+{
+  id: 'l05',
+  num: '05',
+  day: 6,
+  time: '~40 min',
+  title: 'AND, OR, NOT — combining filters',
+  intro: "When one filter isn't enough. Today is also a review day — these exercises cover Days 1–5.",
+  blocks: [
+    { type: 'text', content: `<h2>The three connectors</h2>
+      <p><strong>AND</strong> — both conditions must be true.<br>
+      <strong>OR</strong> — at least one condition must be true.<br>
+      <strong>NOT</strong> — flip a condition (rarely used; <code>&lt;&gt;</code> usually does the job).</p>` },
+
+    { type: 'text', content: `<h2>AND — narrowing the result</h2>
+      <p>Female patients born after 1980:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F'
+  AND BirthDate > '1980-01-01';` },
+
+    { type: 'plain', content: `<p>Both have to be true. The result is smaller than either filter alone.</p>` },
+
+    { type: 'text', content: `<h2>OR — broadening the result</h2>
+      <p>Patients who are female OR born before 1960:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F'
+   OR BirthDate < '1960-01-01';` },
+
+    { type: 'plain', content: `<p>At least one has to be true. The result is bigger than either filter alone.</p>` },
+
+    { type: 'text', content: `<h2>Combining: use parentheses</h2>
+      <p>If you mix AND and OR, ALWAYS use parentheses to make the order clear:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F'
+  AND (Race = 'White' OR Race = 'Asian')
+  AND BirthDate >= '1970-01-01';` },
+
+    { type: 'callout', label: 'Why parentheses matter',
+      content: `Without parentheses, the database has its own rules about which connector binds tighter (AND beats OR). It will work, but it won't always do what you meant. Parentheses remove all ambiguity. The exam will test whether you know this.` },
+
+    { type: 'text', content: `<h2>Practice — mixed review of Days 1–5</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Find female patients born after 1985.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F'
+  AND BirthDate > '1985-01-01';`,
+      explanation: 'Two conditions, both must be true → AND.' },
+
+    { type: 'exercise',
+      prompt: 'Find patients who are male OR Asian.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Sex = 'M' OR Race = 'Asian';`,
+      explanation: 'Either condition → OR.' },
+
+    { type: 'exercise',
+      prompt: 'Find Inpatient encounters from 2023.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE EncounterType = 'Inpatient'
+  AND EncounterDate BETWEEN '2023-01-01' AND '2023-12-31';`,
+      explanation: 'Both conditions must hold → AND.' },
+
+    { type: 'exercise',
+      prompt: 'Find encounters that are Emergency OR Inpatient AND from 2024 onward.',
+      hint: 'Use parentheses to be safe.',
+      answer: `SELECT *
+FROM EncounterFact
+WHERE (EncounterType = 'Emergency' OR EncounterType = 'Inpatient')
+  AND EncounterDate >= '2024-01-01';`,
+      explanation: 'Group the OR in parentheses, then AND with the date filter. Could also be written as EncounterType IN (\'Emergency\', \'Inpatient\') AND EncounterDate >= \'2024-01-01\'.' },
+
+    { type: 'exercise',
+      prompt: 'Find Asian female patients born in or after 1985.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Race = 'Asian'
+  AND Sex = 'F'
+  AND BirthDate >= '1985-01-01';`,
+      explanation: 'Three AND conditions, all must hold.' },
+
+    { type: 'exercise',
+      prompt: 'Find patients whose last name starts with S OR P.',
+      answer: `SELECT *
+FROM PatientDim
+WHERE LastName LIKE 'S%' OR LastName LIKE 'P%';`,
+      explanation: 'Two LIKE conditions joined by OR.' },
+
+    { type: 'exercise',
+      prompt: 'Find providers who are NOT in Gastroenterology and whose name contains "Dr.".',
+      answer: `SELECT *
+FROM ProviderDim
+WHERE Specialty <> 'Gastroenterology'
+  AND ProviderName LIKE '%Dr.%';`,
+      explanation: '<> for not equal, LIKE for the name pattern, AND to combine.' }
+  ]
+},
+
+{
+  id: 'l06',
+  num: '06',
+  day: 7,
+  time: '~30 min',
+  title: 'ORDER BY and DISTINCT',
+  intro: "Two more small tools. Sort your results, or get only unique values.",
+  blocks: [
+    { type: 'text', content: `<h2>ORDER BY — sorting</h2>
+      <p>Tack <code>ORDER BY columnName</code> onto the end of your query. <code>ASC</code> means ascending (default), <code>DESC</code> means descending.</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, BirthDate
+FROM PatientDim
+ORDER BY BirthDate ASC;` },
+
+    { type: 'text', content: `<p>Same query, newest first:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName, BirthDate
+FROM PatientDim
+ORDER BY BirthDate DESC;` },
+
+    { type: 'text', content: `<p>You can sort by multiple columns. Sort by last name, then break ties with first name:</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName, LastName
+FROM PatientDim
+ORDER BY LastName ASC, FirstName ASC;` },
+
+    { type: 'text', content: `<h2>DISTINCT — unique values only</h2>
+      <p>If you want to know "what values exist in this column?", use DISTINCT:</p>` },
+
+    { type: 'editor', sql: `SELECT DISTINCT EncounterType
+FROM EncounterFact;` },
+
+    { type: 'text', content: `<p>Without DISTINCT, you'd get one row per encounter (15 rows). With DISTINCT, you only get the unique values (3 rows).</p>` },
+
+    { type: 'callout', label: 'Order of clauses (memorize)', content: `When clauses appear together, they MUST be in this order: <strong>SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY</strong>. Putting WHERE after ORDER BY will fail. The exam will test this.` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Show all patients sorted by last name A→Z.',
+      answer: `SELECT *
+FROM PatientDim
+ORDER BY LastName ASC;`,
+      explanation: 'ORDER BY at the end. ASC is default but write it for clarity.' },
+
+    { type: 'exercise',
+      prompt: 'Show all encounters sorted by date, most recent first.',
+      answer: `SELECT *
+FROM EncounterFact
+ORDER BY EncounterDate DESC;`,
+      explanation: 'Most recent first → DESC.' },
+
+    { type: 'exercise',
+      prompt: 'Show all distinct values of Race that appear in PatientDim.',
+      answer: `SELECT DISTINCT Race
+FROM PatientDim;`,
+      explanation: 'DISTINCT collapses duplicates. You should see White, Asian, Black or African American, and NULL.' },
+
+    { type: 'exercise',
+      prompt: 'Show all distinct EncounterType values, sorted alphabetically.',
+      answer: `SELECT DISTINCT EncounterType
+FROM EncounterFact
+ORDER BY EncounterType ASC;`,
+      explanation: 'DISTINCT and ORDER BY can be combined. SELECT/FROM/ORDER BY order.' },
+
+    { type: 'exercise',
+      prompt: 'Show female patients sorted by birth date (oldest first).',
+      answer: `SELECT *
+FROM PatientDim
+WHERE Sex = 'F'
+ORDER BY BirthDate ASC;`,
+      explanation: 'Filter first (WHERE), then sort (ORDER BY). Oldest = ascending.' },
+
+    { type: 'exercise',
+      prompt: 'Show all distinct provider specialties.',
+      answer: `SELECT DISTINCT Specialty
+FROM ProviderDim;`,
+      explanation: 'Three specialties: Gastroenterology, Internal Medicine, Hepatology.' }
+  ]
+},
+
+{
+  id: 'l07',
+  num: '07',
+  day: 8,
+  time: '~60 min',
+  title: 'Two tables: INNER JOIN',
+  intro: "This is the biggest concept in the course. Take your time. Re-read it tomorrow if needed.",
+  blocks: [
+    { type: 'text', content: `<h2>The problem joins solve</h2>
+      <p>Suppose you want a list of encounters with the patient's name attached. The encounter table has the patient's ID number, not their name. The name is in PatientDim. You need to combine the two.</p>
+      <p>That's what JOIN does — it sticks two tables together based on a column they share.</p>` },
+
+    { type: 'text', content: `<h2>Look at this first</h2>
+      <p>Run this. Notice that EncounterFact has a <code>PatientKey</code> column with numbers — but no patient name:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM EncounterFact;` },
+
+    { type: 'text', content: `<p>Now look at PatientDim. Notice it ALSO has a <code>PatientKey</code> column — and that's where the names live:</p>` },
+
+    { type: 'editor', sql: `SELECT *
+FROM PatientDim;` },
+
+    { type: 'plain', content: `<p>The two tables share <code>PatientKey</code>. We can use it to "match" rows between them.</p>` },
+
+    { type: 'text', content: `<h2>The INNER JOIN pattern</h2>` },
+
+    { type: 'anatomy', content: `<span class="kw">SELECT</span> columns
+<span class="kw">FROM</span>   FirstTable
+<span class="kw">INNER JOIN</span> SecondTable
+       <span class="kw">ON</span> FirstTable.SharedColumn = SecondTable.SharedColumn;` },
+
+    { type: 'text', content: `<p>Try it:</p>` },
+
+    { type: 'editor', sql: `SELECT PatientDim.FirstName,
+       PatientDim.LastName,
+       EncounterFact.EncounterDate,
+       EncounterFact.EncounterType
+FROM PatientDim
+INNER JOIN EncounterFact
+       ON PatientDim.PatientKey = EncounterFact.PatientKey;` },
+
+    { type: 'plain', content: `<p>You should see encounter rows with patient names attached. Because both tables share PatientKey, the database can pair up matching rows.</p>` },
+
+    { type: 'text', content: `<h2>Aliases — table nicknames</h2>
+      <p>Writing <code>PatientDim.FirstName</code> over and over gets tedious. Give each table a one-letter (or short) alias:</p>` },
+
+    { type: 'editor', sql: `SELECT p.FirstName,
+       p.LastName,
+       e.EncounterDate,
+       e.EncounterType
+FROM PatientDim p
+INNER JOIN EncounterFact e
+       ON p.PatientKey = e.PatientKey;` },
+
+    { type: 'plain', content: `<p>Same query, much cleaner. <code>PatientDim p</code> means "call this table p from now on." Use aliases. Always.</p>` },
+
+    { type: 'text', content: `<h2>What "INNER" means</h2>
+      <p>INNER JOIN only keeps rows where there's a match in <strong>both</strong> tables. If a patient has zero encounters, they don't appear. If an encounter somehow had a patient ID that doesn't exist in PatientDim, that encounter wouldn't appear either.</p>
+      <p>For most research queries this is what you want. (Tomorrow: when you don't.)</p>` },
+
+    { type: 'callout', label: 'The classic mistake',
+      content: `Forgetting the ON clause. <code>FROM A INNER JOIN B</code> with no ON gives you every row of A paired with every row of B. 10 patients × 15 encounters = 150 rows of nonsense. Always include the ON.` },
+
+    { type: 'text', content: `<h2>Practice — slowly</h2>` },
+
+    { type: 'exercise',
+      prompt: 'List every encounter with its patient\'s first and last name. Use aliases.',
+      answer: `SELECT p.FirstName,
+       p.LastName,
+       e.EncounterDate
+FROM EncounterFact e
+INNER JOIN PatientDim p ON e.PatientKey = p.PatientKey;`,
+      explanation: 'You can write either table first — it doesn\'t matter for INNER JOIN. The ON clause is what links them.' },
+
+    { type: 'exercise',
+      prompt: 'List every encounter with its provider\'s name. (EncounterFact has ProviderKey; ProviderDim has ProviderName.)',
+      answer: `SELECT e.EncounterDate,
+       e.EncounterType,
+       prov.ProviderName
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey;`,
+      explanation: 'Same pattern, different shared column (ProviderKey).' },
+
+    { type: 'exercise',
+      prompt: 'List every diagnosis row with the patient\'s name attached. (DiagnosisFact has PatientKey; PatientDim has PatientKey.)',
+      answer: `SELECT p.FirstName,
+       p.LastName,
+       df.DiagnosisDate
+FROM DiagnosisFact df
+INNER JOIN PatientDim p ON df.PatientKey = p.PatientKey;`,
+      explanation: 'DiagnosisFact joined to PatientDim on PatientKey.' },
+
+    { type: 'exercise',
+      prompt: 'List every diagnosis row with the actual diagnosis name (not just the key). DiagnosisFact has DiagnosisKey; DiagnosisDim has DiagnosisKey and DiagnosisName.',
+      answer: `SELECT df.DiagnosisDate,
+       d.DiagnosisName
+FROM DiagnosisFact df
+INNER JOIN DiagnosisDim d ON df.DiagnosisKey = d.DiagnosisKey;`,
+      explanation: 'Same JOIN pattern. The key insight: DiagnosisFact stores the key (number), DiagnosisDim stores the name. Join to combine them.' },
+
+    { type: 'exercise',
+      prompt: 'List Inpatient encounters with the patient\'s name. (Combine WHERE with JOIN.)',
+      answer: `SELECT p.FirstName,
+       p.LastName,
+       e.EncounterDate
+FROM EncounterFact e
+INNER JOIN PatientDim p ON e.PatientKey = p.PatientKey
+WHERE e.EncounterType = 'Inpatient';`,
+      explanation: 'JOIN first, then WHERE filters the joined result.' },
+
+    { type: 'exercise',
+      prompt: 'List 2024 encounters with the provider\'s name and specialty.',
+      answer: `SELECT e.EncounterDate,
+       prov.ProviderName,
+       prov.Specialty
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+WHERE e.EncounterDate >= '2024-01-01';`,
+      explanation: 'JOIN + WHERE filter on date.' }
+  ]
+},
+
+{
+  id: 'l08',
+  num: '08',
+  day: 9,
+  time: '~40 min',
+  title: 'LEFT JOIN — keeping unmatched rows',
+  intro: "Sometimes you want to keep all rows from one table even when there's no match in the other. That's LEFT JOIN.",
+  blocks: [
+    { type: 'text', content: `<h2>The problem</h2>
+      <p>An INNER JOIN drops rows with no match. If you want "every patient, with their encounters if any" — you need a different join. A patient with zero encounters should still appear, with NULL for the encounter columns.</p>` },
+
+    { type: 'text', content: `<h2>The pattern</h2>` },
+
+    { type: 'anatomy', content: `<span class="kw">SELECT</span> columns
+<span class="kw">FROM</span>   <em>LeftTable</em>
+<span class="kw">LEFT JOIN</span>  <em>RightTable</em>
+       <span class="kw">ON</span> condition;` },
+
+    { type: 'plain', content: `<p>"LEFT" means the table on the LEFT side of the JOIN keyword (the one in the FROM line). All its rows are kept, no matter what.</p>` },
+
+    { type: 'text', content: `<h2>See it in action</h2>
+      <p>First, INNER JOIN — patients only appear if they have an encounter:</p>` },
+
+    { type: 'editor', sql: `SELECT p.FirstName, p.LastName, e.EncounterDate
+FROM PatientDim p
+INNER JOIN EncounterFact e ON p.PatientKey = e.PatientKey
+ORDER BY p.LastName;` },
+
+    { type: 'text', content: `<p>Now LEFT JOIN — every patient appears, with NULL for those without encounters:</p>` },
+
+    { type: 'editor', sql: `SELECT p.FirstName, p.LastName, e.EncounterDate
+FROM PatientDim p
+LEFT JOIN EncounterFact e ON p.PatientKey = e.PatientKey
+ORDER BY p.LastName;` },
+
+    { type: 'plain', content: `<p>Notice patient 1008 (Liam O'Brien) shows up in the LEFT JOIN with NULL for EncounterDate — he has no encounters, but he's still listed. He didn't appear in the INNER JOIN at all.</p>` },
+
+    { type: 'callout', label: 'When to use which',
+      content: `<strong>INNER JOIN</strong> = "I only want rows that match in both tables." Most common.<br>
+<strong>LEFT JOIN</strong> = "I want all rows from the first table, plus matching info from the second if it exists." Used when you need to find missing data ("patients with no diagnoses") or include zeros in a count.` },
+
+    { type: 'text', content: `<h2>RIGHT JOIN exists too</h2>
+      <p>RIGHT JOIN is the mirror of LEFT JOIN. Almost no one uses it — instead, just swap the table order and use LEFT JOIN. The exam may mention it but won't require it.</p>` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Show every patient and their encounter dates if any. Patients with no encounters must still appear.',
+      answer: `SELECT p.FirstName, p.LastName, e.EncounterDate
+FROM PatientDim p
+LEFT JOIN EncounterFact e ON p.PatientKey = e.PatientKey;`,
+      explanation: 'PatientDim is the LEFT table → all patients kept.' },
+
+    { type: 'exercise',
+      prompt: 'Show every provider and the dates of any encounters they handled. Providers with no encounters must still appear.',
+      answer: `SELECT prov.ProviderName, e.EncounterDate
+FROM ProviderDim prov
+LEFT JOIN EncounterFact e ON prov.ProviderKey = e.ProviderKey;`,
+      explanation: 'ProviderDim on the left → all providers kept.' },
+
+    { type: 'exercise',
+      prompt: 'Show every patient with their diagnosis names if any. Patients with no diagnoses must still appear. (You\'ll need TWO LEFT JOINs — patient → diagnosis fact → diagnosis name.)',
+      answer: `SELECT p.FirstName, p.LastName, d.DiagnosisName
+FROM PatientDim p
+LEFT JOIN DiagnosisFact df ON p.PatientKey = df.PatientKey
+LEFT JOIN DiagnosisDim d  ON df.DiagnosisKey = d.DiagnosisKey
+ORDER BY p.LastName;`,
+      explanation: 'Chain joins — each LEFT JOIN preserves all rows from earlier in the chain. Patients without diagnoses get NULL for DiagnosisName.' },
+
+    { type: 'exercise',
+      prompt: 'Find patients who have NO encounters. (Hint: LEFT JOIN, then WHERE encounter is NULL.)',
+      answer: `SELECT p.FirstName, p.LastName
+FROM PatientDim p
+LEFT JOIN EncounterFact e ON p.PatientKey = e.PatientKey
+WHERE e.EncounterKey IS NULL;`,
+      explanation: 'A classic pattern. LEFT JOIN includes everyone; WHERE IS NULL keeps only those with no match.' }
+  ]
+},
+
+{
+  id: 'l09',
+  num: '09',
+  day: 10,
+  time: '~45 min',
+  title: 'Three-table joins — putting it together',
+  intro: "Real research queries usually involve 3 or more tables. Today is heavy practice, all joins.",
+  blocks: [
+    { type: 'text', content: `<h2>The pattern extends naturally</h2>
+      <p>Just keep stacking JOINs. Each one needs its own ON clause:</p>` },
+
+    { type: 'editor', sql: `SELECT p.FirstName, p.LastName,
+       e.EncounterDate,
+       prov.ProviderName
+FROM PatientDim p
+INNER JOIN EncounterFact e   ON p.PatientKey = e.PatientKey
+INNER JOIN ProviderDim prov  ON e.ProviderKey = prov.ProviderKey;` },
+
+    { type: 'plain', content: `<p>Patient → Encounter → Provider. Three tables, two joins.</p>` },
+
+    { type: 'text', content: `<h2>Four tables — diagnoses with patient names and dates</h2>` },
+
+    { type: 'editor', sql: `SELECT p.FirstName, p.LastName,
+       df.DiagnosisDate,
+       d.DiagnosisName,
+       e.EncounterType
+FROM DiagnosisFact df
+INNER JOIN PatientDim p     ON df.PatientKey = p.PatientKey
+INNER JOIN DiagnosisDim d   ON df.DiagnosisKey = d.DiagnosisKey
+INNER JOIN EncounterFact e  ON df.EncounterKey = e.EncounterKey
+ORDER BY df.DiagnosisDate DESC;` },
+
+    { type: 'callout', label: 'Tip for the exam',
+      content: `When a question requires multiple tables, start by figuring out: (1) which table has each piece of info you need, and (2) what column links them. Sketch it on paper before writing the query.` },
+
+    { type: 'text', content: `<h2>Practice — heavy review of joins</h2>` },
+
+    { type: 'exercise',
+      prompt: 'List every encounter with patient name AND provider name. (Three tables.)',
+      answer: `SELECT p.FirstName, p.LastName,
+       e.EncounterDate,
+       prov.ProviderName
+FROM EncounterFact e
+INNER JOIN PatientDim p     ON e.PatientKey = p.PatientKey
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey;`,
+      explanation: 'Two INNER JOINs from EncounterFact — one to PatientDim, one to ProviderDim.' },
+
+    { type: 'exercise',
+      prompt: 'List every diagnosis with patient name AND diagnosis name (text, not the key).',
+      answer: `SELECT p.FirstName, p.LastName,
+       d.DiagnosisName,
+       df.DiagnosisDate
+FROM DiagnosisFact df
+INNER JOIN PatientDim p   ON df.PatientKey = p.PatientKey
+INNER JOIN DiagnosisDim d ON df.DiagnosisKey = d.DiagnosisKey;`,
+      explanation: 'DiagnosisFact joined to PatientDim AND DiagnosisDim — a classic pattern.' },
+
+    { type: 'exercise',
+      prompt: 'Find female patients diagnosed with anything containing "diabetes".',
+      hint: 'Three tables: PatientDim (filter Sex), DiagnosisFact, DiagnosisDim (filter name).',
+      answer: `SELECT p.FirstName, p.LastName, d.DiagnosisName
+FROM PatientDim p
+INNER JOIN DiagnosisFact df ON p.PatientKey = df.PatientKey
+INNER JOIN DiagnosisDim d   ON df.DiagnosisKey = d.DiagnosisKey
+WHERE p.Sex = 'F'
+  AND d.DiagnosisName LIKE '%Diabetes%';`,
+      explanation: 'Three-table join + WHERE with two conditions.' },
+
+    { type: 'exercise',
+      prompt: 'List 2024 inpatient encounters with patient name and provider specialty.',
+      answer: `SELECT p.FirstName, p.LastName,
+       e.EncounterDate,
+       prov.Specialty
+FROM EncounterFact e
+INNER JOIN PatientDim p     ON e.PatientKey = p.PatientKey
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+WHERE e.EncounterType = 'Inpatient'
+  AND e.EncounterDate >= '2024-01-01';`,
+      explanation: 'Three-table join, filter for inpatient + 2024.' },
+
+    { type: 'exercise',
+      prompt: 'List patients seen by Dr. Helen Park.',
+      answer: `SELECT DISTINCT p.FirstName, p.LastName
+FROM PatientDim p
+INNER JOIN EncounterFact e   ON p.PatientKey = e.PatientKey
+INNER JOIN ProviderDim prov  ON e.ProviderKey = prov.ProviderKey
+WHERE prov.ProviderName = 'Dr. Helen Park';`,
+      explanation: 'Three-table join with WHERE on provider name. DISTINCT prevents listing patients twice if they had multiple visits.' },
+
+    { type: 'exercise',
+      prompt: 'List every patient with their diagnoses; patients with no diagnoses must still appear with NULL.',
+      answer: `SELECT p.FirstName, p.LastName, d.DiagnosisName
+FROM PatientDim p
+LEFT JOIN DiagnosisFact df ON p.PatientKey = df.PatientKey
+LEFT JOIN DiagnosisDim d   ON df.DiagnosisKey = d.DiagnosisKey
+ORDER BY p.LastName;`,
+      explanation: 'LEFT JOINs preserve all patients. The second LEFT JOIN doesn\'t need to be LEFT functionally here, but using LEFT throughout the chain is safer.' }
+  ]
+},
+
+{
+  id: 'l10',
+  num: '10',
+  day: 11,
+  time: '~40 min',
+  title: 'COUNT, SUM, AVG, MIN, MAX',
+  intro: "Aggregate functions. They take many rows and collapse them down to one number.",
+  blocks: [
+    { type: 'text', content: `<h2>Five aggregate functions</h2>
+      <ul>
+        <li><code>COUNT(*)</code> — count rows</li>
+        <li><code>COUNT(column)</code> — count non-NULL values in that column</li>
+        <li><code>SUM(column)</code> — add up numeric values</li>
+        <li><code>AVG(column)</code> — average</li>
+        <li><code>MIN(column)</code> — smallest value (or earliest date)</li>
+        <li><code>MAX(column)</code> — largest value (or latest date)</li>
+      </ul>` },
+
+    { type: 'text', content: `<h2>Used alone, they collapse the whole table</h2>` },
+
+    { type: 'editor', sql: `SELECT COUNT(*) AS TotalPatients
+FROM PatientDim;` },
+
+    { type: 'text', content: `<p>One row out: 10. The whole table got collapsed to a count.</p>` },
+
+    { type: 'text', content: `<p>Multiple aggregates in one query:</p>` },
+
+    { type: 'editor', sql: `SELECT COUNT(*)        AS TotalPatients,
+       MIN(BirthDate) AS Oldest,
+       MAX(BirthDate) AS Youngest
+FROM PatientDim;` },
+
+    { type: 'text', content: `<h2>COUNT(*) vs COUNT(column)</h2>
+      <p><code>COUNT(*)</code> counts every row.<br>
+      <code>COUNT(column)</code> counts only rows where that column is NOT NULL.</p>` },
+
+    { type: 'editor', sql: `SELECT COUNT(*)    AS Total,
+       COUNT(Race) AS WithRaceRecorded
+FROM PatientDim;` },
+
+    { type: 'plain', content: `<p>Total = 10 (all patients). With Race = 9 (one patient has NULL Race). This is a heavily tested concept.</p>` },
+
+    { type: 'text', content: `<h2>COUNT(DISTINCT column)</h2>
+      <p>Count unique values:</p>` },
+
+    { type: 'editor', sql: `SELECT COUNT(DISTINCT Race) AS UniqueRaces
+FROM PatientDim;` },
+
+    { type: 'text', content: `<h2>Filter, then aggregate</h2>
+      <p>Combine WHERE with an aggregate: how many female patients?</p>` },
+
+    { type: 'editor', sql: `SELECT COUNT(*) AS FemalePatients
+FROM PatientDim
+WHERE Sex = 'F';` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'How many encounters are there in total?',
+      answer: `SELECT COUNT(*) AS Total
+FROM   EncounterFact;`,
+      explanation: 'COUNT(*) on the table.' },
+
+    { type: 'exercise',
+      prompt: 'How many providers are there?',
+      answer: `SELECT COUNT(*) AS Total
+FROM   ProviderDim;`,
+      explanation: 'Should return 4.' },
+
+    { type: 'exercise',
+      prompt: 'How many male patients are there?',
+      answer: `SELECT COUNT(*) AS MalePatients
+FROM   PatientDim
+WHERE  Sex = 'M';`,
+      explanation: 'Filter first, then count.' },
+
+    { type: 'exercise',
+      prompt: 'What is the earliest and latest encounter date?',
+      answer: `SELECT MIN(EncounterDate) AS Earliest,
+       MAX(EncounterDate) AS Latest
+FROM   EncounterFact;`,
+      explanation: 'MIN and MAX on dates.' },
+
+    { type: 'exercise',
+      prompt: 'How many distinct diagnosis names are there in DiagnosisDim?',
+      answer: `SELECT COUNT(*) AS UniqueDiagnoses
+FROM   DiagnosisDim;`,
+      explanation: 'DiagnosisDim has one row per definition, so COUNT(*) gives unique diagnoses. Could also use COUNT(DISTINCT DiagnosisName).' },
+
+    { type: 'exercise',
+      prompt: 'How many encounters are inpatient?',
+      answer: `SELECT COUNT(*) AS InpatientEncounters
+FROM   EncounterFact
+WHERE  EncounterType = 'Inpatient';`,
+      explanation: 'Filter + count.' },
+
+    { type: 'exercise',
+      prompt: 'How many patients have a Race recorded (not NULL)?',
+      answer: `SELECT COUNT(Race) AS WithRace
+FROM   PatientDim;`,
+      explanation: 'COUNT(column) excludes NULLs automatically. Could also use COUNT(*) WHERE Race IS NOT NULL.' }
+  ]
+},
+
+{
+  id: 'l11',
+  num: '11',
+  day: 12,
+  time: '~50 min',
+  title: 'GROUP BY and HAVING',
+  intro: "The other big concept. Where aggregates get really powerful — counting per category.",
+  blocks: [
+    { type: 'text', content: `<h2>The leap</h2>
+      <p>Without GROUP BY, an aggregate collapses the whole table to one row. With GROUP BY, it collapses each <em>category</em> to one row.</p>
+      <p>"How many encounters of each type?" — that's a per-category count.</p>` },
+
+    { type: 'editor', sql: `SELECT EncounterType, COUNT(*) AS N
+FROM EncounterFact
+GROUP BY EncounterType;` },
+
+    { type: 'plain', content: `<p>Three rows out — one per encounter type. The COUNT(*) tells you how many encounters fell into that category.</p>` },
+
+    { type: 'text', content: `<h2>The rule that trips everyone up</h2>` },
+
+    { type: 'callout', label: 'GROUP BY rule (you WILL be tested on this)', content: `Every non-aggregate column in your SELECT must also appear in your GROUP BY. If you SELECT a column without aggregating it AND without grouping by it, the query is invalid. <br><br><strong>Rule of thumb:</strong> if it's not inside COUNT/SUM/AVG/MIN/MAX, it must be in GROUP BY.` },
+
+    { type: 'text', content: `<h2>Multiple aggregates per group</h2>` },
+
+    { type: 'editor', sql: `SELECT EncounterType,
+       COUNT(*)            AS N,
+       MIN(EncounterDate)  AS Earliest,
+       MAX(EncounterDate)  AS Latest
+FROM EncounterFact
+GROUP BY EncounterType;` },
+
+    { type: 'text', content: `<h2>HAVING — filtering groups</h2>
+      <p><strong>WHERE</strong> filters rows BEFORE grouping. <strong>HAVING</strong> filters groups AFTER grouping. Use HAVING when your filter involves an aggregate.</p>
+      <p>Encounter types with at least 5 encounters:</p>` },
+
+    { type: 'editor', sql: `SELECT EncounterType, COUNT(*) AS N
+FROM EncounterFact
+GROUP BY EncounterType
+HAVING COUNT(*) >= 5;` },
+
+    { type: 'text', content: `<h2>WHERE vs HAVING — the distinction</h2>` },
+
+    { type: 'plain', content: `<p>Use <strong>WHERE</strong> to filter rows on a regular column. ("Inpatient encounters only.")<br>
+Use <strong>HAVING</strong> to filter groups based on an aggregate. ("Groups with more than 5 rows.")<br>
+You can use both in the same query — WHERE first, GROUP BY, HAVING after.</p>` },
+
+    { type: 'editor', sql: `SELECT EncounterType, COUNT(*) AS N
+FROM EncounterFact
+WHERE EncounterDate >= '2024-01-01'
+GROUP BY EncounterType
+HAVING COUNT(*) >= 2;` },
+
+    { type: 'plain', content: `<p>Translation: only look at 2024 encounters; group by type; show only groups with 2+ rows.</p>` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'How many patients of each Sex are there?',
+      answer: `SELECT Sex, COUNT(*) AS N
+FROM PatientDim
+GROUP BY Sex;`,
+      explanation: 'Group by Sex, count rows in each group.' },
+
+    { type: 'exercise',
+      prompt: 'How many patients of each Race? Order by count, biggest first.',
+      answer: `SELECT Race, COUNT(*) AS N
+FROM PatientDim
+GROUP BY Race
+ORDER BY N DESC;`,
+      explanation: 'GROUP BY Race, then ORDER BY the count column.' },
+
+    { type: 'exercise',
+      prompt: 'For each provider, how many encounters did they handle? Show provider name and count.',
+      hint: 'Need a JOIN — the count is in EncounterFact, the name is in ProviderDim.',
+      answer: `SELECT prov.ProviderName, COUNT(*) AS N
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+GROUP BY prov.ProviderName
+ORDER BY N DESC;`,
+      explanation: 'JOIN, then GROUP BY provider name. Count of rows per group = count of encounters per provider.' },
+
+    { type: 'exercise',
+      prompt: 'How many encounters per EncounterType per year? Hint: GROUP BY two columns.',
+      answer: `SELECT EncounterType,
+       SUBSTR(EncounterDate, 1, 4) AS Year,
+       COUNT(*) AS N
+FROM EncounterFact
+GROUP BY EncounterType, SUBSTR(EncounterDate, 1, 4)
+ORDER BY Year, EncounterType;`,
+      explanation: 'GROUP BY can take multiple columns. SUBSTR pulls the year out of the date string. Both columns appear in GROUP BY.' },
+
+    { type: 'exercise',
+      prompt: 'Which providers handled MORE THAN 3 encounters? Use HAVING.',
+      answer: `SELECT prov.ProviderName, COUNT(*) AS N
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+GROUP BY prov.ProviderName
+HAVING COUNT(*) > 3;`,
+      explanation: 'HAVING filters groups based on the aggregate.' },
+
+    { type: 'exercise',
+      prompt: 'How many distinct patients did each provider see?',
+      answer: `SELECT prov.ProviderName,
+       COUNT(DISTINCT e.PatientKey) AS UniquePatients
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+GROUP BY prov.ProviderName;`,
+      explanation: 'COUNT(DISTINCT ...) inside an aggregate — counts unique values per group.' },
+
+    { type: 'exercise',
+      prompt: 'Find diagnoses that appear in 2 or more diagnosis records.',
+      answer: `SELECT d.DiagnosisName, COUNT(*) AS N
+FROM DiagnosisFact df
+INNER JOIN DiagnosisDim d ON df.DiagnosisKey = d.DiagnosisKey
+GROUP BY d.DiagnosisName
+HAVING COUNT(*) >= 2
+ORDER BY N DESC;`,
+      explanation: 'JOIN + GROUP BY + HAVING. The classic pattern.' }
+  ]
+},
+
+{
+  id: 'l12',
+  num: '12',
+  day: 13,
+  time: '~30 min',
+  title: 'Database objects + common functions',
+  intro: "Last new content before the mock exam. The exam asks a few conceptual questions about object types — know these.",
+  blocks: [
+    { type: 'text', content: `<h2>Four types of database objects</h2>
+      <p>You don't write these — but the exam asks you to recognize them.</p>` },
+
+    { type: 'text', content: `<h3>1. Tables</h3>
+      <p>The base storage. Rows of data. Everything you've been querying.</p>
+
+      <h3>2. Views</h3>
+      <p>A saved SELECT query that you query like a table. The view does NOT store data — it pulls from the underlying tables every time. Used to hide complex joins behind a simple interface.</p>
+
+      <h3>3. Stored procedures</h3>
+      <p>A saved block of SQL you call by name. Can do more than SELECT (insert, update, complex logic). Outside SQL I scope but you should recognize the term.</p>
+
+      <h3>4. Functions</h3>
+      <p>A saved piece of logic that returns a value. Called inline. Examples: <code>UPPER()</code>, <code>LOWER()</code>, <code>LENGTH()</code>, <code>GETDATE()</code>.</p>` },
+
+    { type: 'callout', label: 'The exam will ask: tables vs views',
+      content: `Key distinction: <strong>tables store data; views are saved queries that pull from tables</strong>. You can SELECT from both the same way. You can't always update a view the way you can update a table.` },
+
+    { type: 'text', content: `<h2>Common built-in functions</h2>
+      <p>Functions you can use in any SELECT.</p>` },
+
+    { type: 'editor', sql: `SELECT FirstName,
+       UPPER(LastName)  AS LastUpper,
+       LOWER(FirstName) AS FirstLower,
+       LENGTH(LastName) AS NameLen
+FROM PatientDim;` },
+
+    { type: 'text', content: `<p>String functions: <code>UPPER</code>, <code>LOWER</code>, <code>LENGTH</code>. Take a column, return a transformed value.</p>` },
+
+    { type: 'text', content: `<h2>Practice</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Show patient first names in all uppercase.',
+      answer: `SELECT UPPER(FirstName) AS FirstUpper
+FROM PatientDim;`,
+      explanation: 'UPPER() transforms a column on the fly.' },
+
+    { type: 'exercise',
+      prompt: 'Show patient last names alongside the length of each name.',
+      answer: `SELECT LastName, LENGTH(LastName) AS NameLen
+FROM PatientDim;`,
+      explanation: 'You can show the original column AND a function result side by side.' },
+
+    { type: 'exercise',
+      prompt: 'Conceptual: which is correct?<br>(A) A view stores data permanently in the database.<br>(B) A view is a saved query that pulls from tables when you query it.',
+      answer: '(B) — a view is a saved query. It does not store data of its own. It runs the underlying SELECT every time you query it.',
+      explanation: 'This is the most-tested conceptual distinction in RPT101i\'s database object section.' },
+
+    { type: 'exercise',
+      prompt: 'Conceptual: in the query <code>SELECT EncounterType, COUNT(*) FROM EncounterFact;</code> — what is wrong?',
+      answer: 'EncounterType is selected without an aggregate AND without a GROUP BY. The query is invalid. Fix: add GROUP BY EncounterType.',
+      explanation: 'Standard violation of the GROUP BY rule. Also commonly tested.' }
+  ]
+},
+
+{
+  id: 'l13',
+  num: '13',
+  day: 14,
+  time: '~75 min',
+  title: 'Mock Exam — 20 Questions',
+  intro: "Treat this like the real thing. Open book. Try each question before revealing the answer. Aim for 16/20 (80%).",
+  blocks: [
+    { type: 'text', content: `<h2>Format</h2>
+      <p>20 questions covering everything. Some are write-the-query. A few are conceptual. Try each in the editor below before peeking.</p>` },
+
+    { type: 'editor', sql: `-- scratchpad — try each question here
+SELECT 1 AS Hello;` },
+
+    { type: 'text', content: `<h2>The 20 Questions</h2>` },
+
+    { type: 'exercise',
+      prompt: 'Q1. Show all columns from the PatientDim table.',
+      answer: `SELECT *
+FROM   PatientDim;`,
+      explanation: 'Lesson 00. SELECT * FROM table.' },
+
+    { type: 'exercise',
+      prompt: 'Q2. Show only FirstName, LastName, and BirthDate from PatientDim.',
+      answer: `SELECT FirstName, LastName, BirthDate
+FROM   PatientDim;`,
+      explanation: 'Lesson 01. Specific columns.' },
+
+    { type: 'exercise',
+      prompt: 'Q3. Show patient FirstName aliased as "Given" and LastName as "Family".',
+      answer: `SELECT FirstName AS Given,
+       LastName  AS Family
+FROM   PatientDim;`,
+      explanation: 'Lesson 02. AS to rename.' },
+
+    { type: 'exercise',
+      prompt: 'Q4. Find all male patients.',
+      answer: `SELECT *
+FROM   PatientDim
+WHERE  Sex = 'M';`,
+      explanation: 'Lesson 03. Equals comparison.' },
+
+    { type: 'exercise',
+      prompt: 'Q5. Find patients born after 1985.',
+      answer: `SELECT *
+FROM   PatientDim
+WHERE  BirthDate > '1985-01-01';`,
+      explanation: 'Lesson 03. Greater than on a date.' },
+
+    { type: 'exercise',
+      prompt: 'Q6. Find patients whose last name starts with "S".',
+      answer: `SELECT *
+FROM   PatientDim
+WHERE  LastName LIKE 'S%';`,
+      explanation: 'Lesson 04. LIKE with %.' },
+
+    { type: 'exercise',
+      prompt: 'Q7. Find patients whose Race is missing.',
+      answer: `SELECT *
+FROM   PatientDim
+WHERE  Race IS NULL;`,
+      explanation: 'Lesson 04. IS NULL — never = NULL.' },
+
+    { type: 'exercise',
+      prompt: 'Q8. Find encounters whose type is either Inpatient or Emergency.',
+      answer: `SELECT *
+FROM   EncounterFact
+WHERE  EncounterType IN ('Inpatient', 'Emergency');`,
+      explanation: 'Lesson 04. IN with a list.' },
+
+    { type: 'exercise',
+      prompt: 'Q9. Find Asian female patients.',
+      answer: `SELECT *
+FROM   PatientDim
+WHERE  Race = 'Asian'
+  AND  Sex  = 'F';`,
+      explanation: 'Lesson 05. Two conditions, both must be true → AND.' },
+
+    { type: 'exercise',
+      prompt: 'Q10. Show all patients sorted by BirthDate, oldest first.',
+      answer: `SELECT *
+FROM     PatientDim
+ORDER BY BirthDate ASC;`,
+      explanation: 'Lesson 06. ORDER BY ASC for oldest first.' },
+
+    { type: 'exercise',
+      prompt: 'Q11. Show all distinct values of Specialty in ProviderDim.',
+      answer: `SELECT DISTINCT Specialty
+FROM   ProviderDim;`,
+      explanation: 'Lesson 06. DISTINCT for unique values.' },
+
+    { type: 'exercise',
+      prompt: 'Q12. List every encounter with the patient\'s first and last name.',
+      answer: `SELECT     p.FirstName,
+           p.LastName,
+           e.EncounterDate
+FROM       EncounterFact e
+INNER JOIN PatientDim    p ON e.PatientKey = p.PatientKey;`,
+      explanation: 'Lesson 07. INNER JOIN on PatientKey.' },
+
+    { type: 'exercise',
+      prompt: 'Q13. List every patient and their encounters; patients with NO encounters must still appear.',
+      answer: `SELECT    p.FirstName,
+          p.LastName,
+          e.EncounterDate
+FROM      PatientDim    p
+LEFT JOIN EncounterFact e ON p.PatientKey = e.PatientKey;`,
+      explanation: 'Lesson 08. LEFT JOIN keeps all rows from the left (PatientDim).' },
+
+    { type: 'exercise',
+      prompt: 'Q14. List 2024 inpatient encounters with patient name and provider name.',
+      answer: `SELECT     p.FirstName,
+           p.LastName,
+           e.EncounterDate,
+           prov.ProviderName
+FROM       EncounterFact e
+INNER JOIN PatientDim    p    ON e.PatientKey  = p.PatientKey
+INNER JOIN ProviderDim   prov ON e.ProviderKey = prov.ProviderKey
+WHERE      e.EncounterType = 'Inpatient'
+  AND      e.EncounterDate >= '2024-01-01';`,
+      explanation: 'Lesson 09. Three-table join + WHERE with two conditions.' },
+
+    { type: 'exercise',
+      prompt: 'Q15. How many patients are there in total?',
+      answer: `SELECT COUNT(*) AS Total
+FROM   PatientDim;`,
+      explanation: 'Lesson 10. COUNT(*).' },
+
+    { type: 'exercise',
+      prompt: 'Q16. What is the earliest BirthDate in PatientDim?',
+      answer: `SELECT MIN(BirthDate) AS Oldest
+FROM   PatientDim;`,
+      explanation: 'Lesson 10. MIN.' },
+
+    { type: 'exercise',
+      prompt: 'Q17. How many encounters of each EncounterType?',
+      answer: `SELECT EncounterType, COUNT(*) AS N
+FROM EncounterFact
+GROUP BY EncounterType;`,
+      explanation: 'Lesson 11. GROUP BY + COUNT.' },
+
+    { type: 'exercise',
+      prompt: 'Q18. Which providers handled 4 or more encounters?',
+      answer: `SELECT prov.ProviderName, COUNT(*) AS N
+FROM EncounterFact e
+INNER JOIN ProviderDim prov ON e.ProviderKey = prov.ProviderKey
+GROUP BY prov.ProviderName
+HAVING COUNT(*) >= 4;`,
+      explanation: 'Lesson 11. JOIN + GROUP BY + HAVING.' },
+
+    { type: 'exercise',
+      prompt: 'Q19. Conceptual: what is the difference between WHERE and HAVING?',
+      answer: 'WHERE filters individual rows BEFORE grouping. HAVING filters groups AFTER aggregating. WHERE cannot use aggregates (COUNT, SUM, etc.); HAVING is specifically for filtering on aggregate results.',
+      explanation: 'Lesson 11 conceptual. This is on the exam in some form.' },
+
+    { type: 'exercise',
+      prompt: 'Q20. Conceptual: what\'s wrong with <code>SELECT FirstName, COUNT(*) FROM PatientDim;</code>?',
+      answer: 'FirstName is not in an aggregate function and is not in a GROUP BY. The query is invalid. Fix: add GROUP BY FirstName.',
+      explanation: 'Lesson 11 conceptual. The most-tested rule in the GROUP BY material.' },
+
+    { type: 'callout', label: 'Scoring',
+      content: `<strong>16-20 right:</strong> You're ready. Schedule the exam.<br>
+<strong>13-15 right:</strong> Close. Review the lessons covering the ones you missed and try again tomorrow.<br>
+<strong>Below 13:</strong> Repeat the second-week lessons (joins, GROUP BY) — those are usually the issue. Take it again in 3 days.<br><br>The real RPT101i is similar in style and length. If you can do this, you can pass that.` }
+  ]
+}
+];
+
+// ============================================================
+// MOCK DATA
+// ============================================================
+const SCHEMA_SQL = `
+CREATE TABLE PatientDim (
+  PatientKey INTEGER PRIMARY KEY,
+  FirstName TEXT, LastName TEXT, BirthDate TEXT, Sex TEXT, Race TEXT
+);
+
+CREATE TABLE ProviderDim (
+  ProviderKey INTEGER PRIMARY KEY,
+  ProviderName TEXT, Specialty TEXT
+);
+
+CREATE TABLE EncounterFact (
+  EncounterKey INTEGER PRIMARY KEY,
+  PatientKey INTEGER, ProviderKey INTEGER,
+  EncounterDate TEXT, EncounterType TEXT
+);
+
+CREATE TABLE DiagnosisDim (
+  DiagnosisKey INTEGER PRIMARY KEY,
+  DiagnosisName TEXT, ICD10 TEXT
+);
+
+CREATE TABLE DiagnosisFact (
+  DiagnosisFactKey INTEGER PRIMARY KEY,
+  PatientKey INTEGER, EncounterKey INTEGER, DiagnosisKey INTEGER,
+  DiagnosisDate TEXT
+);
+
+INSERT INTO PatientDim VALUES
+  (1001, 'Margaret', 'Sloane',     '1952-04-12', 'F', 'White'),
+  (1002, 'David',    'Schwartz',   '1978-11-02', 'M', 'White'),
+  (1003, 'Aisha',    'Patel',      '1985-06-30', 'F', 'Asian'),
+  (1004, 'Marcus',   'Johnson',    '1962-03-21', 'M', 'Black or African American'),
+  (1005, 'Yuki',     'Tanaka',     '1992-08-14', 'F', 'Asian'),
+  (1006, 'Robert',   'Kim',        '1948-12-05', 'M', 'Asian'),
+  (1007, 'Sofia',    'Hernandez',  '1995-07-19', 'F', NULL),
+  (1008, 'Liam',     'O''Brien',   '2001-01-23', 'M', 'White'),
+  (1009, 'Priya',    'Singh',      '1988-09-09', 'F', 'Asian'),
+  (1010, 'Eleanor',  'Stevens',    '1971-02-28', 'F', 'White');
+
+INSERT INTO ProviderDim VALUES
+  (501, 'Dr. Helen Park',     'Gastroenterology'),
+  (502, 'Dr. Samuel Reyes',   'Internal Medicine'),
+  (503, 'Dr. Ananya Gupta',   'Gastroenterology'),
+  (504, 'Dr. James Whitman',  'Hepatology');
+
+INSERT INTO EncounterFact VALUES
+  (9001, 1001, 501, '2023-03-14', 'Outpatient'),
+  (9002, 1001, 501, '2023-09-20', 'Outpatient'),
+  (9003, 1002, 502, '2024-01-10', 'Emergency'),
+  (9004, 1002, 503, '2024-02-15', 'Inpatient'),
+  (9005, 1003, 503, '2023-11-05', 'Outpatient'),
+  (9006, 1003, 503, '2024-04-22', 'Outpatient'),
+  (9007, 1004, 504, '2023-07-08', 'Inpatient'),
+  (9008, 1004, 504, '2023-08-12', 'Outpatient'),
+  (9009, 1004, 504, '2024-01-30', 'Outpatient'),
+  (9010, 1005, 502, '2024-05-01', 'Outpatient'),
+  (9011, 1006, 504, '2023-12-15', 'Inpatient'),
+  (9012, 1007, 502, '2024-03-08', 'Emergency'),
+  (9013, 1009, 501, '2024-02-19', 'Outpatient'),
+  (9014, 1009, 503, '2024-06-03', 'Outpatient'),
+  (9015, 1010, 502, '2023-10-11', 'Outpatient');
+
+INSERT INTO DiagnosisDim VALUES
+  (701, 'Type 2 Diabetes Mellitus', 'E11.9'),
+  (702, 'Crohn''s Disease',         'K50.90'),
+  (703, 'Ulcerative Colitis',       'K51.90'),
+  (704, 'Cirrhosis of liver',       'K74.60'),
+  (705, 'GERD',                     'K21.9'),
+  (706, 'Iron Deficiency Anemia',   'D50.9'),
+  (707, 'Type 1 Diabetes Mellitus', 'E10.9'),
+  (708, 'Hypertension',             'I10');
+
+INSERT INTO DiagnosisFact VALUES
+  (8001, 1001, 9001, 705, '2023-03-14'),
+  (8002, 1001, 9002, 705, '2023-09-20'),
+  (8003, 1002, 9003, 702, '2024-01-10'),
+  (8004, 1002, 9004, 702, '2024-02-15'),
+  (8005, 1003, 9005, 703, '2023-11-05'),
+  (8006, 1004, 9007, 704, '2023-07-08'),
+  (8007, 1004, 9008, 704, '2023-08-12'),
+  (8008, 1004, 9009, 701, '2024-01-30'),
+  (8009, 1005, 9010, 706, '2024-05-01'),
+  (8010, 1006, 9011, 704, '2023-12-15'),
+  (8011, 1007, 9012, 708, '2024-03-08'),
+  (8012, 1009, 9013, 707, '2024-02-19'),
+  (8013, 1009, 9014, 701, '2024-06-03'),
+  (8014, 1010, 9015, 708, '2023-10-11');
+`;
+
+const SCHEMA_INFO = [
+  { name: 'PatientDim', desc: 'One row per patient', cols: [
+    { name: 'PatientKey', type: 'INT', tag: 'pk' },
+    { name: 'FirstName', type: 'TEXT' }, { name: 'LastName', type: 'TEXT' },
+    { name: 'BirthDate', type: 'DATE' }, { name: 'Sex', type: 'TEXT' }, { name: 'Race', type: 'TEXT' }
+  ]},
+  { name: 'ProviderDim', desc: 'One row per provider', cols: [
+    { name: 'ProviderKey', type: 'INT', tag: 'pk' },
+    { name: 'ProviderName', type: 'TEXT' }, { name: 'Specialty', type: 'TEXT' }
+  ]},
+  { name: 'EncounterFact', desc: 'One row per encounter', cols: [
+    { name: 'EncounterKey', type: 'INT', tag: 'pk' },
+    { name: 'PatientKey', type: 'INT', tag: 'fk' },
+    { name: 'ProviderKey', type: 'INT', tag: 'fk' },
+    { name: 'EncounterDate', type: 'DATE' }, { name: 'EncounterType', type: 'TEXT' }
+  ]},
+  { name: 'DiagnosisDim', desc: 'One row per diagnosis definition', cols: [
+    { name: 'DiagnosisKey', type: 'INT', tag: 'pk' },
+    { name: 'DiagnosisName', type: 'TEXT' }, { name: 'ICD10', type: 'TEXT' }
+  ]},
+  { name: 'DiagnosisFact', desc: 'One row per diagnosis assigned', cols: [
+    { name: 'DiagnosisFactKey', type: 'INT', tag: 'pk' },
+    { name: 'PatientKey', type: 'INT', tag: 'fk' },
+    { name: 'EncounterKey', type: 'INT', tag: 'fk' },
+    { name: 'DiagnosisKey', type: 'INT', tag: 'fk' },
+    { name: 'DiagnosisDate', type: 'DATE' }
+  ]}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+const STATE = {
+  db: null,
+  currentLesson: 'plan',
+  completed: new Set(),
+  exercisesDone: {} // { lessonId: Set of exercise indices }
+};
+
+async function loadProgress() {
+  try {
+    const raw = localStorage.getItem('cosmos-sql-v2-progress');
+    if (raw) {
+      const data = JSON.parse(raw);
+      STATE.completed = new Set(data.completed || []);
+      if (data.exercisesDone) {
+        for (const [k, v] of Object.entries(data.exercisesDone)) {
+          STATE.exercisesDone[k] = new Set(v);
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Could not load progress', e);
+  }
+}
+
+async function saveProgress() {
+  try {
+    const exObj = {};
+    for (const [k, v] of Object.entries(STATE.exercisesDone)) {
+      exObj[k] = Array.from(v);
+    }
+    localStorage.setItem('cosmos-sql-v2-progress', JSON.stringify({
+      completed: Array.from(STATE.completed),
+      exercisesDone: exObj
+    }));
+  } catch (e) {
+    console.warn('Save failed', e);
+  }
+}
+
+// ============================================================
+// SQL ENGINE
+// ============================================================
+async function initDB() {
+  const SQL = await initSqlJs({
+    locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+  });
+  STATE.db = new SQL.Database();
+  STATE.db.run(SCHEMA_SQL);
+}
+
+function runQuery(sql) {
+  try {
+    const results = STATE.db.exec(sql);
+    if (results.length === 0) return { success: true, message: 'Query ran. No rows returned.' };
+    return { success: true, columns: results[0].columns, rows: results[0].values };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+let editorIdCounter = 0;
+function makeEditor(initialSQL) {
+  const id = `editor-${++editorIdCounter}`;
+  return `
+    <div class="editor-block">
+      <div class="editor-header">
+        <span class="editor-label">SQL Editor</span>
+        <div class="editor-actions">
+          <button class="btn btn-secondary" data-reset="${id}">Reset</button>
+          <button class="btn" data-run="${id}">Run ▸</button>
+        </div>
+      </div>
+      <textarea class="sql-textarea" id="${id}" spellcheck="false">${escapeHtml(initialSQL)}</textarea>
+      <div class="result-area" id="${id}-result"></div>
+    </div>
+  `;
+}
+
+function renderResults(targetId, result) {
+  const el = document.getElementById(targetId);
+  if (!result.success) {
+    el.innerHTML = `<div class="result-message result-error">Error: ${escapeHtml(result.error)}</div>`;
+    return;
+  }
+  if (result.message) {
+    el.innerHTML = `<div class="result-message result-success">${escapeHtml(result.message)}</div>`;
+    return;
+  }
+  const cols = result.columns.map(c => `<th>${escapeHtml(c)}</th>`).join('');
+  const rows = result.rows.map(r => '<tr>' + r.map(v =>
+    v === null ? '<td class="null">NULL</td>' : `<td>${escapeHtml(v)}</td>`
+  ).join('') + '</tr>').join('');
+  el.innerHTML = `
+    <div class="result-message result-success">${result.rows.length} row${result.rows.length === 1 ? '' : 's'} returned.</div>
+    <table class="result-table"><thead><tr>${cols}</tr></thead><tbody>${rows}</tbody></table>
+  `;
+}
+
+function attachEditorHandlers() {
+  document.querySelectorAll('[data-run]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.run;
+      const sql = document.getElementById(id).value;
+      renderResults(id + '-result', runQuery(sql));
+    });
+  });
+
+  document.querySelectorAll('[data-reset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.reset;
+      const ta = document.getElementById(id);
+      ta.value = ta.dataset.initial || '';
+      document.getElementById(id + '-result').innerHTML = '';
+    });
+  });
+
+  document.querySelectorAll('.sql-textarea').forEach(ta => {
+    ta.dataset.initial = ta.value;
+    ta.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        renderResults(ta.id + '-result', runQuery(ta.value));
+      }
+    });
+  });
+
+  document.querySelectorAll('.show-answer').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ans = document.getElementById(btn.dataset.target);
+      ans.classList.toggle('visible');
+      btn.textContent = ans.classList.contains('visible') ? 'Hide answer' : 'Show answer';
+    });
+  });
+
+  document.querySelectorAll('[data-complete]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.complete;
+      if (STATE.completed.has(id)) STATE.completed.delete(id);
+      else STATE.completed.add(id);
+      await saveProgress();
+      renderSidebar();
+      renderLesson(id);
+    });
+  });
+
+  document.querySelectorAll('[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
+  });
+}
+
+function renderSidebar() {
+  const list = document.getElementById('nav-list');
+  list.innerHTML = LESSONS.map(l => {
+    const totalEx = l.blocks.filter(b => b.type === 'exercise').length;
+    const doneEx = (STATE.exercisesDone[l.id] || new Set()).size;
+    const allExDone = totalEx > 0 && doneEx === totalEx;
+    return `
+    <li>
+      <a class="nav-item ${STATE.currentLesson === l.id ? 'active' : ''}" data-lesson="${l.id}">
+        <span class="nav-num">${l.num}</span>
+        <span class="nav-check ${STATE.completed.has(l.id) ? 'done' : ''}">${STATE.completed.has(l.id) ? '✓' : ''}</span>
+        <span style="flex:1;line-height:1.3">${l.title}${totalEx > 0 ? `<span style="display:block;font-size:0.65rem;color:${allExDone ? 'var(--good)' : 'var(--muted)'};font-family:'JetBrains Mono',monospace;margin-top:0.15rem">${doneEx}/${totalEx} practice ${allExDone ? '✓' : ''}</span>` : ''}</span>
+        <span class="day-tag">D${l.day}</span>
+      </a>
+    </li>
+  `;}).join('');
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => navigateTo(item.dataset.lesson));
+  });
+
+  // Overall progress: count lessons completed AND total exercises done
+  let totalEx = 0, doneEx = 0;
+  LESSONS.forEach(l => {
+    const t = l.blocks.filter(b => b.type === 'exercise').length;
+    totalEx += t;
+    doneEx += (STATE.exercisesDone[l.id] || new Set()).size;
+  });
+
+  const pct = LESSONS.length ? (STATE.completed.size / LESSONS.length) * 100 : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').innerHTML =
+    `${STATE.completed.size} of ${LESSONS.length} lessons<br><span style="color:var(--accent-soft);font-size:0.7rem">${doneEx} of ${totalEx} practice problems</span>`;
+}
+
+// Tracks exercise indices per lesson during rendering
+let currentLessonId = null;
+let exerciseIdxCounter = 0;
+
+function renderBlock(block) {
+  switch (block.type) {
+    case 'text': return block.content;
+    case 'plain': return `<div class="plain"><div class="plain-label">In plain English</div>${block.content}</div>`;
+    case 'callout': {
+      const cls = block.label && block.label.toLowerCase().includes('tip') ? 'callout-tip' :
+                  block.label && (block.label.toLowerCase().includes('critical') || block.label.toLowerCase().includes('warning') || block.label.toLowerCase().includes('mistake') || block.label.toLowerCase().includes('rule')) ? 'callout-warn' : '';
+      return `<div class="callout ${cls}"><div class="callout-label">${escapeHtml(block.label || 'Note')}</div>${block.content}</div>`;
+    }
+    case 'anatomy': return `<div class="anatomy">${block.content}</div>`;
+    case 'editor': return makeEditor(block.sql);
+    case 'exercise': {
+      const exIdx = exerciseIdxCounter++;
+      const ansId = `ans-${++editorIdCounter}`;
+      const isDone = STATE.exercisesDone[currentLessonId]?.has(exIdx);
+      return `
+        <div class="exercise" id="exercise-${exIdx}">
+          <div class="exercise-label">Practice ${exIdx + 1}</div>
+          <div class="exercise-prompt">${block.prompt}</div>
+          ${block.hint ? `<div class="exercise-hint">${block.hint}</div>` : ''}
+          ${makeEditor('-- write your query here\n')}
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem">
+            <button class="show-answer" data-target="${ansId}">Show answer</button>
+            <button class="ex-mark ${isDone ? 'done' : ''}" data-ex-mark="${exIdx}">
+              ${isDone ? 'Got it' : 'Mark as done'}
+            </button>
+          </div>
+          <div class="answer" id="${ansId}">
+            <strong>Answer:</strong>
+            <pre class="code" style="margin-top:0.5rem;white-space:pre-wrap">${escapeHtml(block.answer)}</pre>
+            ${block.explanation ? `<div class="answer-explanation">${block.explanation}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+    default: return '';
+  }
+}
+
+function renderLesson(id) {
+  editorIdCounter = 0;
+  exerciseIdxCounter = 0;
+  currentLessonId = id;
+  const main = document.getElementById('main');
+
+  if (id === 'plan')        return renderPlan();
+  if (id === 'schema')      return renderSchemaPage();
+  if (id === 'cheatsheet')  return renderCheatsheet();
+  if (id === 'scratchpad')  return renderScratchpad();
+
+  const lesson = LESSONS.find(l => l.id === id);
+  if (!lesson) return;
+
+  const idx = LESSONS.findIndex(l => l.id === id);
+  const prev = idx > 0 ? LESSONS[idx - 1] : null;
+  const next = idx < LESSONS.length - 1 ? LESSONS[idx + 1] : null;
+  const isDone = STATE.completed.has(id);
+
+  // Count exercises in this lesson up front
+  const totalExercises = lesson.blocks.filter(b => b.type === 'exercise').length;
+  if (!STATE.exercisesDone[id]) STATE.exercisesDone[id] = new Set();
+  const doneCount = STATE.exercisesDone[id].size;
+
+  let html = `
+    <div class="lesson active">
+      ${totalExercises > 0 ? `
+      <div class="lesson-progress-header visible" id="lph">
+        <div class="lph-row">
+          <div class="lph-where">Day <strong>${lesson.day}</strong> of 14 · Lesson <strong>${lesson.num}</strong> · ${lesson.time}</div>
+          <div class="lph-stats">
+            <span><span class="stat-num" id="lph-done">${doneCount}</span>/ <span id="lph-total">${totalExercises}</span> practice</span>
+            <span><span class="stat-num" id="lph-pct">${Math.round((doneCount/totalExercises)*100)}</span>%</span>
+          </div>
+        </div>
+        <div class="lph-bar"><div class="lph-bar-fill ${doneCount === totalExercises ? 'complete' : ''}" id="lph-fill" style="width:${(doneCount/totalExercises)*100}%"></div></div>
+        <div class="lph-checkmarks" id="lph-dots"></div>
+      </div>
+      ` : ''}
+
+      <div style="padding-top:${totalExercises > 0 ? '0.5rem' : '2.5rem'}">
+        <div class="lesson-meta">Day ${lesson.day} of 14 · Lesson ${lesson.num}</div>
+        <h1>${lesson.title}</h1>
+        ${totalExercises === 0 ? `<span class="time-est">${lesson.time}</span>` : ''}
+        <div class="lesson-intro">${lesson.intro}</div>
+        ${lesson.blocks.map(renderBlock).join('')}
+        <button class="complete-btn ${isDone ? 'done' : ''}" data-complete="${id}">
+          ${isDone ? '✓ Marked Complete (click to undo)' : 'Mark Lesson Complete'}
+        </button>
+        <div class="lesson-footer">
+          ${prev ? `<button class="nav-btn" data-nav="${prev.id}">
+            <div class="nav-btn-label">← Previous</div>
+            <div class="nav-btn-title">Day ${prev.day}: ${prev.title}</div>
+          </button>` : `<button class="nav-btn" data-nav="plan">
+            <div class="nav-btn-label">← Back</div>
+            <div class="nav-btn-title">14-Day Plan</div>
+          </button>`}
+          ${next ? `<button class="nav-btn" data-nav="${next.id}" style="text-align:right">
+            <div class="nav-btn-label">Next →</div>
+            <div class="nav-btn-title">Day ${next.day}: ${next.title}</div>
+          </button>` : `<button class="nav-btn" data-nav="cheatsheet" style="text-align:right">
+            <div class="nav-btn-label">Done →</div>
+            <div class="nav-btn-title">Cheat Sheet</div>
+          </button>`}
+        </div>
+      </div>
+    </div>
+  `;
+
+  main.innerHTML = html;
+  if (totalExercises > 0) renderDots(totalExercises);
+  attachEditorHandlers();
+  attachExerciseMarkHandlers();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderDots(total) {
+  const container = document.getElementById('lph-dots');
+  if (!container) return;
+  const done = STATE.exercisesDone[currentLessonId] || new Set();
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    html += `<span class="ex-dot ${done.has(i) ? 'done' : ''}" data-jump="${i}">${i + 1}</span>`;
+  }
+  container.innerHTML = html;
+  container.querySelectorAll('[data-jump]').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const idx = parseInt(dot.dataset.jump);
+      const target = document.getElementById(`exercise-${idx}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
+function attachExerciseMarkHandlers() {
+  document.querySelectorAll('[data-ex-mark]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const idx = parseInt(btn.dataset.exMark);
+      const lessonId = currentLessonId;
+      if (!STATE.exercisesDone[lessonId]) STATE.exercisesDone[lessonId] = new Set();
+
+      if (STATE.exercisesDone[lessonId].has(idx)) {
+        STATE.exercisesDone[lessonId].delete(idx);
+        btn.classList.remove('done');
+        btn.textContent = 'Mark as done';
+      } else {
+        STATE.exercisesDone[lessonId].add(idx);
+        btn.classList.add('done');
+        btn.textContent = 'Got it';
+      }
+
+      await saveProgress();
+      updateLessonProgressUI();
+    });
+  });
+}
+
+function updateLessonProgressUI() {
+  const lesson = LESSONS.find(l => l.id === currentLessonId);
+  if (!lesson) return;
+  const total = lesson.blocks.filter(b => b.type === 'exercise').length;
+  if (total === 0) return;
+  const done = (STATE.exercisesDone[currentLessonId] || new Set()).size;
+  const pct = (done / total) * 100;
+
+  const fillEl = document.getElementById('lph-fill');
+  const doneEl = document.getElementById('lph-done');
+  const pctEl = document.getElementById('lph-pct');
+  if (fillEl) {
+    fillEl.style.width = pct + '%';
+    fillEl.classList.toggle('complete', done === total);
+  }
+  if (doneEl) doneEl.textContent = done;
+  if (pctEl) pctEl.textContent = Math.round(pct);
+
+  // update dots
+  const done_set = STATE.exercisesDone[currentLessonId] || new Set();
+  document.querySelectorAll('.ex-dot').forEach((dot, i) => {
+    dot.classList.toggle('done', done_set.has(i));
+  });
+
+  // also update sidebar progress
+  renderSidebar();
+}
+
+function renderPlan() {
+  const main = document.getElementById('main');
+  let html = `
+    <div class="lesson active">
+      <div class="lesson-meta">Start Here</div>
+      <h1>14-Day Sprint to RPT101i</h1>
+      <div class="lesson-intro">A two-week plan, ~30–60 min/day, ending in a mock exam. If you finish early, take the real exam early.</div>
+
+      <div class="callout callout-tip">
+        <div class="callout-label">How to use this site</div>
+        <p>Each day has one lesson. Click the day card or use the sidebar. Each lesson has runnable SQL examples and practice problems with hidden answers. <strong>Type queries yourself instead of copying</strong> — the typing is what builds memory.</p>
+        <p style="margin-top:0.5rem">Press <code>Cmd/Ctrl + Enter</code> in any editor to run. Your progress saves between sessions.</p>
+      </div>
+
+      <h2>The Schedule</h2>
+      <div class="day-grid">
+        ${PLAN.map(d => {
+          const lesson = LESSONS.find(l => l.id === d.lesson);
+          const done = STATE.completed.has(d.lesson);
+          return `
+            <div class="day-card" data-nav="${d.lesson}" style="cursor:pointer; ${done ? 'opacity:0.65' : ''}">
+              <div class="day-num">Day ${d.day} ${done ? '✓' : ''}</div>
+              <div class="day-title">${d.title}</div>
+              <div class="day-desc">${d.desc}${lesson ? ` <em style="color:var(--accent)">· ${lesson.time}</em>` : ''}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <h2>What this covers</h2>
+      <p>Everything tested by RPT101i SQL I, in the order Epic teaches it:</p>
+      <ul>
+        <li>Days 1–6: SELECT, FROM, WHERE, filtering with all common operators, AND/OR/NOT</li>
+        <li>Day 7: Sorting and unique values</li>
+        <li>Days 8–10: JOINs (the biggest topic)</li>
+        <li>Days 11–12: Aggregates and GROUP BY (the second biggest topic)</li>
+        <li>Day 13: Database object types and built-in functions</li>
+        <li>Day 14: Mock exam (20 questions)</li>
+      </ul>
+
+      <h2>About the real exam</h2>
+      <ul>
+        <li>Open book, open system. No time limit.</li>
+        <li>80% to pass.</li>
+        <li>Up to 2 attempts per day; can pause and resume.</li>
+        <li>Format mostly multiple-choice with some "what's wrong with this query" style.</li>
+      </ul>
+
+      <h2>If you fall behind</h2>
+      <p>Days 8 (INNER JOIN) and 11 (GROUP BY) are the hardest. Spend an extra day on each if you need to. Don't skip lessons — every later lesson assumes you got the earlier ones.</p>
+
+      <button class="nav-btn" data-nav="l00" style="margin-top:2rem; background:var(--accent); color:var(--paper); border:none; padding:1.25rem 1.5rem">
+        <div class="nav-btn-label" style="color:var(--accent-soft)">Begin →</div>
+        <div class="nav-btn-title">Day 1 — What is SQL?</div>
+      </button>
+    </div>
+  `;
+  main.innerHTML = html;
+
+  document.querySelectorAll('.day-card').forEach(card => {
+    card.addEventListener('click', () => navigateTo(card.dataset.nav));
+  });
+  document.querySelectorAll('[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderSchemaPage() {
+  const main = document.getElementById('main');
+  editorIdCounter = 0;
+  let html = `
+    <div class="lesson active">
+      <div class="lesson-meta">Reference</div>
+      <h1>Schema Browser</h1>
+      <div class="lesson-intro">The five tables in your practice database. Keep this open in another tab while doing exercises.</div>
+      <div class="schema-grid">
+  `;
+  SCHEMA_INFO.forEach(t => {
+    html += `<div class="schema-card">
+      <h4>${t.name}</h4>
+      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;font-style:italic">${t.desc}</div>`;
+    t.cols.forEach(c => {
+      const tag = c.tag === 'pk' ? '<span class="pk">PK</span>' :
+                  c.tag === 'fk' ? '<span class="fk">FK</span>' : '';
+      html += `<div class="row"><span class="col-name">${c.name} ${tag}</span><span>${c.type}</span></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div>
+      <h2>Row counts</h2>
+      ${makeEditor(`SELECT 'PatientDim'    AS Tbl, COUNT(*) AS N FROM PatientDim
+UNION ALL SELECT 'ProviderDim',    COUNT(*) FROM ProviderDim
+UNION ALL SELECT 'EncounterFact',  COUNT(*) FROM EncounterFact
+UNION ALL SELECT 'DiagnosisDim',   COUNT(*) FROM DiagnosisDim
+UNION ALL SELECT 'DiagnosisFact',  COUNT(*) FROM DiagnosisFact;`)}
+    </div>`;
+  main.innerHTML = html;
+  attachEditorHandlers();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCheatsheet() {
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <div class="lesson active">
+      <div class="lesson-meta">Reference</div>
+      <h1>Cheat Sheet</h1>
+      <div class="lesson-intro">Everything from the 14 days, on one page. Print this and bring it to the exam (it's open book).</div>
+
+      <h2>Basic skeleton</h2>
+      <pre class="code"><span class="kw">SELECT</span> column1, column2
+<span class="kw">FROM</span>   TableName
+<span class="kw">WHERE</span>  condition
+<span class="kw">ORDER BY</span> column1 <span class="kw">ASC</span>;</pre>
+
+      <h2>Clause order (memorize)</h2>
+      <p>SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY</p>
+
+      <h2>Filtering</h2>
+      <pre class="code"><span class="kw">WHERE</span> col = <span class="str">'value'</span>           <span class="cmt">-- equals</span>
+<span class="kw">WHERE</span> col &lt;&gt; <span class="str">'value'</span>          <span class="cmt">-- not equals</span>
+<span class="kw">WHERE</span> col &gt; 100                <span class="cmt">-- greater</span>
+<span class="kw">WHERE</span> col <span class="kw">BETWEEN</span> 1 <span class="kw">AND</span> 10
+<span class="kw">WHERE</span> col <span class="kw">IN</span> (<span class="str">'A'</span>, <span class="str">'B'</span>)
+<span class="kw">WHERE</span> col <span class="kw">LIKE</span> <span class="str">'S%'</span>          <span class="cmt">-- starts with S</span>
+<span class="kw">WHERE</span> col <span class="kw">IS NULL</span>            <span class="cmt">-- never use = NULL</span>
+<span class="kw">WHERE</span> col <span class="kw">IS NOT NULL</span></pre>
+
+      <h2>Combining filters</h2>
+      <pre class="code"><span class="kw">WHERE</span> a = 1 <span class="kw">AND</span> b = 2
+<span class="kw">WHERE</span> a = 1 <span class="kw">OR</span> b = 2
+<span class="kw">WHERE</span> a = 1 <span class="kw">AND</span> (b = 2 <span class="kw">OR</span> c = 3)  <span class="cmt">-- use parens</span></pre>
+
+      <h2>Sorting and unique</h2>
+      <pre class="code"><span class="kw">ORDER BY</span> col <span class="kw">ASC</span>            <span class="cmt">-- ascending</span>
+<span class="kw">ORDER BY</span> col <span class="kw">DESC</span>           <span class="cmt">-- descending</span>
+<span class="kw">ORDER BY</span> col1 <span class="kw">ASC</span>, col2 <span class="kw">DESC</span>
+<span class="kw">SELECT DISTINCT</span> col <span class="kw">FROM</span> tbl  <span class="cmt">-- unique values only</span></pre>
+
+      <h2>Joins</h2>
+      <pre class="code"><span class="cmt">-- INNER JOIN: only matching rows</span>
+<span class="kw">SELECT</span> p.FirstName, e.EncounterDate
+<span class="kw">FROM</span> PatientDim p
+<span class="kw">INNER JOIN</span> EncounterFact e <span class="kw">ON</span> p.PatientKey = e.PatientKey;
+
+<span class="cmt">-- LEFT JOIN: all rows from left, NULL for unmatched right</span>
+<span class="kw">SELECT</span> p.FirstName, e.EncounterDate
+<span class="kw">FROM</span> PatientDim p
+<span class="kw">LEFT JOIN</span> EncounterFact e <span class="kw">ON</span> p.PatientKey = e.PatientKey;</pre>
+
+      <h2>Aggregates</h2>
+      <pre class="code"><span class="kw">COUNT</span>(*)        <span class="cmt">-- count rows</span>
+<span class="kw">COUNT</span>(col)      <span class="cmt">-- count non-NULL values</span>
+<span class="kw">COUNT</span>(<span class="kw">DISTINCT</span> col)
+<span class="kw">SUM</span>(col)
+<span class="kw">AVG</span>(col)
+<span class="kw">MIN</span>(col), <span class="kw">MAX</span>(col)</pre>
+
+      <h2>GROUP BY</h2>
+      <pre class="code"><span class="kw">SELECT</span> EncounterType, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> N
+<span class="kw">FROM</span>   EncounterFact
+<span class="kw">GROUP BY</span> EncounterType
+<span class="kw">HAVING</span> <span class="kw">COUNT</span>(*) &gt; 5      <span class="cmt">-- HAVING for aggregate filters</span>
+<span class="kw">ORDER BY</span> N <span class="kw">DESC</span>;</pre>
+
+      <h2>The rules people fail on</h2>
+      <ul>
+        <li>NULL: never <code>= NULL</code>. Always <code>IS NULL</code> / <code>IS NOT NULL</code>.</li>
+        <li>GROUP BY: every non-aggregate column in SELECT must also be in GROUP BY.</li>
+        <li>WHERE filters rows; HAVING filters groups (and only HAVING can use aggregates).</li>
+        <li>String values in single quotes: <code>'F'</code>, not <code>F</code>.</li>
+        <li>Clause order: SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY.</li>
+      </ul>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderScratchpad() {
+  const main = document.getElementById('main');
+  editorIdCounter = 0;
+  main.innerHTML = `
+    <div class="lesson active">
+      <div class="lesson-meta">Reference</div>
+      <h1>Free Scratchpad</h1>
+      <div class="lesson-intro">Write any query. No exercises, no answers. Press Cmd/Ctrl + Enter to run.</div>
+      ${makeEditor(`SELECT * FROM PatientDim LIMIT 5;`)}
+    </div>
+  `;
+  attachEditorHandlers();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function navigateTo(id) {
+  STATE.currentLesson = id;
+  renderSidebar();
+  renderLesson(id);
+}
+
+// ============================================================
+// EXPORT / IMPORT PROGRESS
+// ============================================================
+function exportProgress() {
+  const exObj = {};
+  for (const [k, v] of Object.entries(STATE.exercisesDone)) {
+    exObj[k] = Array.from(v);
+  }
+  const data = {
+    completed: Array.from(STATE.completed),
+    exercisesDone: exObj,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cosmos-sql-progress-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importProgress(file) {
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!confirm('Import progress? This will overwrite your current progress on this device.')) return;
+      STATE.completed = new Set(data.completed || []);
+      STATE.exercisesDone = {};
+      if (data.exercisesDone) {
+        for (const [k, v] of Object.entries(data.exercisesDone)) {
+          STATE.exercisesDone[k] = new Set(v);
+        }
+      }
+      await saveProgress();
+      renderSidebar();
+      renderLesson(STATE.currentLesson);
+      alert('Progress imported successfully.');
+    } catch (err) {
+      alert('Could not import: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+(async () => {
+  await loadProgress();
+  await initDB();
+  document.getElementById('loading').classList.add('hidden');
+  setTimeout(() => document.getElementById('loading').remove(), 500);
+  renderSidebar();
+  renderLesson('plan');
+
+  // wire up export/import
+  document.getElementById('export-btn').addEventListener('click', exportProgress);
+  document.getElementById('import-btn').addEventListener('click', () => {
+    document.getElementById('import-file').click();
+  });
+  document.getElementById('import-file').addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) importProgress(e.target.files[0]);
+    e.target.value = '';
+  });
+})();
+</script>
+</body>
+</html>
